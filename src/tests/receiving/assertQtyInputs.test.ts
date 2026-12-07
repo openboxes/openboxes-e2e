@@ -101,6 +101,10 @@ test.describe('Assert if quantity inputs remain when split lines', () => {
       await receivingPage.receivingStep.editModal.table
         .row(1)
         .receivingNowField.numberbox.fill('50');
+      await expect(
+        receivingPage.receivingStep.editModal.table.row(1).receivingNowField
+          .numberbox
+      ).toHaveValue('50');
       await receivingPage.receivingStep.editModal.addLineButton.click();
       await receivingPage.receivingStep.editModal.table
         .row(2)
