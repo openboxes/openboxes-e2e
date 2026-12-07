@@ -103,8 +103,7 @@ test.describe('Assert bin location not clearable', () => {
     });
 
     await test.step('Save split lines', async () => {
-      await receivingPage.receivingStep.editModal.saveButton.click();
-      await expect(receivingPage.receivingStep.editModal.modal).toBeHidden();
+      await receivingPage.receivingStep.editModal.saveAndClose();
     });
 
     await test.step('Assert bin location field content after split line', async () => {

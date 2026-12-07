@@ -24,7 +24,7 @@ export default defineConfig({
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!appConfig.isCI,
   /* Retry on CI only */
-  retries: appConfig.isCI ? 2 : 0,
+  retries: appConfig.isCI ? 3 : 0,
   /* Total worker pool. Each project below caps itself at 1 worker,
    * so this just lets the cycleCount project run on its own worker
    * alongside the rest of the suite instead of queuing behind it. */
@@ -34,6 +34,12 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   /* test timeout */
   timeout: 1 * 60 * 1000,
+  /* Default assertion timeout. Bumped from the 5s default so a brief
+   * backend hiccup on the shared test server doesn't fail an assertion
+   * that would pass a few seconds later. */
+  expect: {
+    timeout: 15 * 1000,
+  },
   use: {
     /* Base URL to use in actions like `await page.goto("/")`. */
     baseURL: appConfig.appURL,

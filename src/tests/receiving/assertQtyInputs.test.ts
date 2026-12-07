@@ -111,8 +111,7 @@ test.describe('Assert if quantity inputs remain when split lines', () => {
       await receivingPage.receivingStep.editModal.table
         .row(2)
         .receivingNowField.numberbox.fill('50');
-      await receivingPage.receivingStep.editModal.saveButton.click();
-      await expect(receivingPage.receivingStep.editModal.modal).toBeHidden();
+      await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });
 
@@ -172,8 +171,7 @@ test.describe('Assert if quantity inputs remain when split lines', () => {
       await receivingPage.receivingStep.editModal.table
         .row(2)
         .receivingNowField.numberbox.fill('50');
-      await receivingPage.receivingStep.editModal.saveButton.click();
-      await expect(receivingPage.receivingStep.editModal.modal).toBeHidden();
+      await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });
 
@@ -267,8 +265,7 @@ test.describe('Assert if quantity inputs remain when split lines', () => {
       await receivingPage.receivingStep.editModal.table
         .row(2)
         .receivingNowField.numberbox.fill('25');
-      await receivingPage.receivingStep.editModal.saveButton.click();
-      await expect(receivingPage.receivingStep.editModal.modal).toBeHidden();
+      await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });
 

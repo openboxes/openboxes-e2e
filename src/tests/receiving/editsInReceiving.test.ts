@@ -88,8 +88,7 @@ test.describe('Edit items in the middle of receipt', () => {
       await receivingPage.receivingStep.editModal.table
         .row(1)
         .receivingNowField.numberbox.fill('50');
-      await receivingPage.receivingStep.editModal.saveButton.click();
-      await expect(receivingPage.receivingStep.editModal.modal).toBeHidden();
+      await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });
 
@@ -99,8 +98,7 @@ test.describe('Edit items in the middle of receipt', () => {
       await receivingPage.receivingStep.editModal.table
         .row(1)
         .receivingNowField.numberbox.fill('2');
-      await receivingPage.receivingStep.editModal.saveButton.click();
-      await expect(receivingPage.receivingStep.editModal.modal).toBeHidden();
+      await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });
 
@@ -286,8 +284,7 @@ test.describe('Edit items in the middle of receipt', () => {
       await receivingPage.receivingStep.editModal.table
         .row(2)
         .receivingNowField.numberbox.fill('10');
-      await receivingPage.receivingStep.editModal.saveButton.click();
-      await expect(receivingPage.receivingStep.editModal.modal).toBeHidden();
+      await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });
 
@@ -345,8 +342,7 @@ test.describe('Edit items in the middle of receipt', () => {
       await receivingPage.receivingStep.editModal.table
         .row(2)
         .receivingNowField.numberbox.fill('5');
-      await receivingPage.receivingStep.editModal.saveButton.click();
-      await expect(receivingPage.receivingStep.editModal.modal).toBeHidden();
+      await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });
 
