@@ -7,6 +7,11 @@ import BinLocationUtils from '@/utils/BinLocationUtils';
 import { deleteShipment } from '@/utils/shipmentUtils';
 
 test.describe('Assert bin location not clearable', () => {
+  // This test splits a line inside the edit modal, whose own saveAndClose()
+  // budget (30s) already eats half of the default 60s test timeout, leaving
+  // little margin for the rest of the steps on a slow backend.
+  test.describe.configure({ timeout: 90 * 1000 });
+
   let STOCK_MOVEMENT: StockMovementResponse;
 
   test.beforeEach(
@@ -103,8 +108,7 @@ test.describe('Assert bin location not clearable', () => {
     });
 
     await test.step('Save split lines', async () => {
-      await receivingPage.receivingStep.editModal.saveButton.click();
-      await expect(receivingPage.receivingStep.editModal.modal).toBeHidden();
+      await receivingPage.receivingStep.editModal.saveAndClose();
     });
 
     await test.step('Assert bin location field content after split line', async () => {

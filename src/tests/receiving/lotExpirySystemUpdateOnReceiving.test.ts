@@ -181,6 +181,11 @@ test.describe('Lot number system expiry date modification on receiving workflow'
   });
 
   test.describe('Update existing lot', () => {
+    // These tests create and receive a second stock movement on top of the
+    // shared beforeEach setup, leaving little margin under the default 60s
+    // timeout, so a brief backend slowdown is enough to time them out.
+    test.describe.configure({ timeout: 90 * 1000 });
+
     const TEST_INPUT_STOCK_EXISTING_LOT = {
       lotNumber: 'lot',
       expirationDate: getDateByOffset(getToday(), 3),

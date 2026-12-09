@@ -5,21 +5,26 @@ import { getDateByOffset, getToday } from '@/utils/DateUtils';
 
 const TODAY = getToday();
 let ROW: AddItemsTableRow;
-let INBOUND_ID: string;
+// Captured from the test body itself once its own stock movement is
+// persisted (on advancing past the Create step), not from a throwaway one -
+// the test creates its own via its own goToPage() call, independently of
+// anything beforeEach might create.
+let INBOUND_ID: string | undefined;
+// true once the test's own last step has already deleted INBOUND_ID through
+// the UI, so afterEach does not try to delete it again (the API returns a
+// 500, not a 404, for an id that no longer exists)
+let DELETED_BY_TEST = false;
 const DESCRIPTION = 'some description';
 let USER: User;
 let ORIGIN: LocationResponse;
 
 test.beforeEach(
-  async ({
-    productService,
-    mainUserService,
-    createInboundPage,
-    supplierLocationService,
-  }) => {
+  async ({ productService, mainUserService, supplierLocationService }) => {
     const PRODUCT_ONE = await productService.getProduct(Product.ONE);
     USER = await mainUserService.getUser();
     ORIGIN = await supplierLocationService.getLocation();
+    INBOUND_ID = undefined;
+    DELETED_BY_TEST = false;
 
     ROW = {
       packLevel1: 'test-pallet',
@@ -31,37 +36,11 @@ test.beforeEach(
       recipient: USER.name,
       expirationDate: getDateByOffset(TODAY, 3),
     };
-
-    await test.step('Go to create inbound page', async () => {
-      await createInboundPage.goToPage();
-      await createInboundPage.wizzardSteps.assertActiveStep('Create');
-      await createInboundPage.createStep.isLoaded();
-    });
-
-    await test.step('Create Stock Movement step', async () => {
-      await createInboundPage.createStep.originSelect.findAndSelectOption(
-        ORIGIN.name
-      );
-      await createInboundPage.createStep.requestedBySelect.findAndSelectOption(
-        USER.name
-      );
-      await createInboundPage.createStep.dateRequestedDatePicker.fill(TODAY);
-      await createInboundPage.createStep.descriptionField.textbox.fill(
-        DESCRIPTION
-      );
-    });
-
-    await test.step('Go next step (Add items)', async () => {
-      await createInboundPage.nextButton.click();
-      await createInboundPage.addItemsStep.isLoaded();
-      await createInboundPage.wizzardSteps.assertActiveStep('Add items');
-    });
-
-    INBOUND_ID = createInboundPage.getId();
   }
 );
 
 test.afterEach(async ({ stockMovementService }) => {
+  if (!INBOUND_ID || DELETED_BY_TEST) return;
   await stockMovementService.deleteStockMovement(INBOUND_ID);
 });
 
@@ -133,7 +112,12 @@ test('Create Inbound stock movement field validations', async ({
   await test.step('Go to next step (Create -> Add Items)', async () => {
     await createInboundPage.nextButton.focus();
     await createInboundPage.nextButton.click();
+    await createInboundPage.addItemsStep.isLoaded();
   });
+
+  // the create step just persisted the stock movement; capture its id now
+  // so afterEach can clean it up regardless of where the test fails below
+  INBOUND_ID = createInboundPage.getId();
 
   await test.step('Assert next button should be disabled on empty table (Add Items)', async () => {
     await expect(createInboundPage.nextButton).toBeDisabled();
@@ -246,5 +230,6 @@ test('Create Inbound stock movement field validations', async ({
     await stockMovementShowPage.waitForUrl();
     await stockMovementShowPage.isLoaded();
     await stockMovementShowPage.clickDeleteShipment();
+    DELETED_BY_TEST = true;
   });
 });

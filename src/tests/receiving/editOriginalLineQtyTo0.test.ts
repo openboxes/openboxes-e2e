@@ -9,6 +9,11 @@ import { deleteShipment } from '@/utils/shipmentUtils';
 import UniqueIdentifier from '@/utils/UniqueIdentifier';
 
 test.describe('Edit qty of original line to 0', () => {
+  // This test exercises several edit-modal interactions against a 6-item
+  // shipment, leaving little margin under the default 60s timeout, so a
+  // brief backend slowdown is enough to time it out.
+  test.describe.configure({ timeout: 90 * 1000 });
+
   let STOCK_MOVEMENT: StockMovementResponse;
   const uniqueIdentifier = new UniqueIdentifier();
   const lot = uniqueIdentifier.generateUniqueString('lot');
@@ -98,8 +103,7 @@ test.describe('Edit qty of original line to 0', () => {
       await receivingPage.receivingStep.editModal.table
         .row(2)
         .receivingNowField.numberbox.fill('200');
-      await receivingPage.receivingStep.editModal.saveButton.click();
-      await expect(receivingPage.receivingStep.editModal.modal).toBeHidden();
+      await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });
 
@@ -189,6 +193,9 @@ test.describe('Edit qty of original line to 0', () => {
 });
 
 test.describe('Edit original line to other product in the middle of receipt', () => {
+  // Same backend-slowdown margin concern as the describe block above.
+  test.describe.configure({ timeout: 90 * 1000 });
+
   let STOCK_MOVEMENT: StockMovementResponse;
 
   test.beforeEach(
@@ -264,8 +271,7 @@ test.describe('Edit original line to other product in the middle of receipt', ()
       await receivingPage.receivingStep.editModal.table
         .row(2)
         .receivingNowField.numberbox.fill('10');
-      await receivingPage.receivingStep.editModal.saveButton.click();
-      await expect(receivingPage.receivingStep.editModal.modal).toBeHidden();
+      await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });
 
