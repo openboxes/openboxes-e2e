@@ -1,3 +1,5 @@
+import { Locator, Page } from '@playwright/test';
+
 import AppConfig from '@/config/AppConfig';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
@@ -7,6 +9,27 @@ import BinLocationUtils from '@/utils/BinLocationUtils';
 import { getDateByOffset } from '@/utils/DateUtils';
 import { deleteShipment } from '@/utils/shipmentUtils';
 import UniqueIdentifier from '@/utils/UniqueIdentifier';
+
+// this input's onChange sometimes doesn't register a plain .fill(), so the
+// Save button never leaves its disabled state (or submits with a stale
+// value) - type the value and verify it stuck, retrying the whole sequence
+// if not, same as the cycle count tables. A real blur (not a programmatic
+// .blur()) is needed to commit it, but Tab would land focus on the next
+// control, a custom select, and open it - click a neutral spot instead.
+async function fillEditModalQty(
+  page: Page,
+  modal: Locator,
+  numberbox: Locator,
+  value: string
+) {
+  await expect(async () => {
+    await numberbox.click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await numberbox.pressSequentially(value, { delay: 100 });
+    await modal.click({ position: { x: 10, y: 10 } });
+    await expect(numberbox).toHaveValue(value, { timeout: 2000 });
+  }).toPass({ timeout: 20000 });
+}
 
 test.describe('Edit qty of original line to 0', () => {
   // This test exercises several edit-modal interactions against a 6-item
@@ -67,19 +90,24 @@ test.describe('Edit qty of original line to 0', () => {
       locationService,
       mainLocationService,
     }) => {
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deleteReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const receivingBin =
+            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          await BinLocationUtils.deleteReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );
 
   test('Edit qty of original line to 0', async ({
+    page,
     stockMovementShowPage,
     receivingPage,
   }) => {
@@ -96,13 +124,21 @@ test.describe('Edit qty of original line to 0', () => {
     await test.step('Open edit modal for item with lot and move its qty to a line without lot', async () => {
       await receivingPage.receivingStep.table.row(3).editButton.click();
       await receivingPage.receivingStep.editModal.isLoaded();
-      await receivingPage.receivingStep.editModal.table
-        .row(1)
-        .receivingNowField.numberbox.fill('0');
+      await fillEditModalQty(
+        page,
+        receivingPage.receivingStep.editModal.modal,
+        receivingPage.receivingStep.editModal.table.row(1).receivingNowField
+          .numberbox,
+        '0'
+      );
       await receivingPage.receivingStep.editModal.addLineButton.click();
-      await receivingPage.receivingStep.editModal.table
-        .row(2)
-        .receivingNowField.numberbox.fill('200');
+      await fillEditModalQty(
+        page,
+        receivingPage.receivingStep.editModal.modal,
+        receivingPage.receivingStep.editModal.table.row(2).receivingNowField
+          .numberbox,
+        '200'
+      );
       await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });
@@ -228,18 +264,24 @@ test.describe('Edit original line to other product in the middle of receipt', ()
       locationService,
       mainLocationService,
     }) => {
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deleteReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const receivingBin =
+            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          await BinLocationUtils.deleteReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );
 
   test('Edit qty of original line to 0 and edit product to other', async ({
+    page,
     stockMovementShowPage,
     receivingPage,
     productService,
@@ -258,9 +300,13 @@ test.describe('Edit original line to other product in the middle of receipt', ()
       const PRODUCT_FIVE = await productService.getProduct(Product.FIVE);
       await receivingPage.receivingStep.table.row(1).editButton.click();
       await receivingPage.receivingStep.editModal.isLoaded();
-      await receivingPage.receivingStep.editModal.table
-        .row(1)
-        .receivingNowField.numberbox.fill('0');
+      await fillEditModalQty(
+        page,
+        receivingPage.receivingStep.editModal.modal,
+        receivingPage.receivingStep.editModal.table.row(1).receivingNowField
+          .numberbox,
+        '0'
+      );
       await receivingPage.receivingStep.editModal.addLineButton.click();
       await receivingPage.receivingStep.editModal.table
         .row(2)
@@ -268,9 +314,13 @@ test.describe('Edit original line to other product in the middle of receipt', ()
       await receivingPage.receivingStep.editModal.table
         .row(2)
         .getProductSelect(PRODUCT_FIVE.name);
-      await receivingPage.receivingStep.editModal.table
-        .row(2)
-        .receivingNowField.numberbox.fill('10');
+      await fillEditModalQty(
+        page,
+        receivingPage.receivingStep.editModal.modal,
+        receivingPage.receivingStep.editModal.table.row(2).receivingNowField
+          .numberbox,
+        '10'
+      );
       await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });
