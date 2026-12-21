@@ -56,10 +56,11 @@ class Row extends BasePageModel {
   }
 
   async getProductSelect(name: string) {
-    await this.productSelect
-      .getByTestId('custom-select-element')
-      .getByRole('textbox')
-      .fill(name);
+    // .fill() doesn't reliably trigger this select's filtering (same class
+    // of bug as ReceivingTable's bin location select), so type it like a
+    // real user instead, same as Row.selectBinLocation there.
+    await this.productSelect.click();
+    await this.page.keyboard.type(name);
     await this.page
       .getByTestId('custom-select-dropdown-menu')
       .getByText(name)
