@@ -100,14 +100,18 @@ test.describe('Perform putaway as manager user', () => {
       if (allPutawaysCompleted) {
         await transactionService.deleteRecentTransactions(3);
       }
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const receivingBin =
+            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          await BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );

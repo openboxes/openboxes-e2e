@@ -47,9 +47,13 @@ test.describe('Status changes on sm view page when receive shipment in location 
   );
 
   test.afterEach(async ({ authService, stockMovementService }) => {
-    await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-
-    await authService.changeLocation(AppConfig.instance.locations.main.id);
+    await deleteShipment({
+      stockMovementService,
+      STOCK_MOVEMENT,
+      cleanup: async () => {
+        await authService.changeLocation(AppConfig.instance.locations.main.id);
+      },
+    });
   });
 
   test('Assert status changes on view page and receipt tab when receive 1 item partially', async ({

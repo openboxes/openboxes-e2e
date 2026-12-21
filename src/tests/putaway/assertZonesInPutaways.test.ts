@@ -175,77 +175,84 @@ test.describe('Assert zones on putaway pages', () => {
       if (allPutawaysCompleted) {
         await transactionService.deleteRecentTransactions(5);
       }
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const product = await productService.getProduct(Product.FOUR);
 
-      const product = await productService.getProduct(Product.FOUR);
+          await test.step('Delete inventory level', async () => {
+            await productShowPage.goToPage(product.id);
+            await productShowPage.editProductButton.click();
+            await productEditPage.inventoryLevelsTab.click();
+            await productEditPage.inventoryLevelsTabSection
+              .row(1)
+              .editInventoryLevelButton.click();
+            await expect(
+              productEditPage.inventoryLevelsTabSection.table
+            ).toBeVisible();
+            await productEditPage.inventoryLevelsTabSection.createStockLevelModal.clickDeleteInventoryLevel();
+          });
 
-      await test.step('Delete inventory level', async () => {
-        await productShowPage.goToPage(product.id);
-        await productShowPage.editProductButton.click();
-        await productEditPage.inventoryLevelsTab.click();
-        await productEditPage.inventoryLevelsTabSection
-          .row(1)
-          .editInventoryLevelButton.click();
-        await expect(
-          productEditPage.inventoryLevelsTabSection.table
-        ).toBeVisible();
-        await productEditPage.inventoryLevelsTabSection.createStockLevelModal.clickDeleteInventoryLevel();
-      });
+          await test.step('Remove zone from bin location', async () => {
+            const mainLocation = await mainLocationService.getLocation();
+            const internalLocation =
+              await internalLocationService.getLocation();
+            await page.goto(LOCATION_URL.list());
+            await locationListPage.searchByLocationNameField.fill(
+              mainLocation.name
+            );
+            await locationListPage.findButton.click();
+            await expect(
+              locationListPage.getLocationEditButton(mainLocation.name)
+            ).toBeVisible();
+            await locationListPage
+              .getLocationEditButton(mainLocation.name)
+              .click();
+            await createLocationPage.binLocationTab.click();
+            await createLocationPage.binLocationTabSection.isLoaded();
+            await createLocationPage.binLocationTabSection.searchField.fill(
+              internalLocation.name
+            );
+            await createLocationPage.binLocationTabSection.searchField.press(
+              'Enter'
+            );
+            await createLocationPage.binLocationTabSection.isLoaded();
+            await createLocationPage.binLocationTabSection.editBinButton
+              .first()
+              .click();
+            await createLocationPage.locationDetailsTabSection.clearZoneLocation.click();
+            await createLocationPage.locationDetailsTabSection.saveButton.click();
+          });
 
-      await test.step('Remove zone from bin location', async () => {
-        const mainLocation = await mainLocationService.getLocation();
-        const internalLocation = await internalLocationService.getLocation();
-        await page.goto(LOCATION_URL.list());
-        await locationListPage.searchByLocationNameField.fill(
-          mainLocation.name
-        );
-        await locationListPage.findButton.click();
-        await expect(
-          locationListPage.getLocationEditButton(mainLocation.name)
-        ).toBeVisible();
-        await locationListPage.getLocationEditButton(mainLocation.name).click();
-        await createLocationPage.binLocationTab.click();
-        await createLocationPage.binLocationTabSection.isLoaded();
-        await createLocationPage.binLocationTabSection.searchField.fill(
-          internalLocation.name
-        );
-        await createLocationPage.binLocationTabSection.searchField.press(
-          'Enter'
-        );
-        await createLocationPage.binLocationTabSection.isLoaded();
-        await createLocationPage.binLocationTabSection.editBinButton
-          .first()
-          .click();
-        await createLocationPage.locationDetailsTabSection.clearZoneLocation.click();
-        await createLocationPage.locationDetailsTabSection.saveButton.click();
-      });
+          await test.step('Deactivate created zone location', async () => {
+            await createLocationPage.zoneLocationTab.click();
+            await createLocationPage.zoneLocationTabSection.isLoaded();
+            await createLocationPage.zoneLocationTabSection.searchField.fill(
+              zoneLocationName
+            );
+            await createLocationPage.zoneLocationTabSection.searchField.press(
+              'Enter'
+            );
+            await createLocationPage.zoneLocationTabSection.isLoaded();
+            await createLocationPage.zoneLocationTabSection.editZoneButton.click();
+            await createLocationPage.locationConfigurationTab.click();
+            await createLocationPage.locationConfigurationTabSection.activeCheckbox.uncheck();
+            await createLocationPage.locationConfigurationTabSection.saveButton.click();
+          });
 
-      await test.step('Deactivate created zone location', async () => {
-        await createLocationPage.zoneLocationTab.click();
-        await createLocationPage.zoneLocationTabSection.isLoaded();
-        await createLocationPage.zoneLocationTabSection.searchField.fill(
-          zoneLocationName
-        );
-        await createLocationPage.zoneLocationTabSection.searchField.press(
-          'Enter'
-        );
-        await createLocationPage.zoneLocationTabSection.isLoaded();
-        await createLocationPage.zoneLocationTabSection.editZoneButton.click();
-        await createLocationPage.locationConfigurationTab.click();
-        await createLocationPage.locationConfigurationTabSection.activeCheckbox.uncheck();
-        await createLocationPage.locationConfigurationTabSection.saveButton.click();
-      });
+          while (downloadedFilePaths.length) {
+            deleteFile(downloadedFilePaths.pop() as string);
+          }
 
-      while (downloadedFilePaths.length) {
-        deleteFile(downloadedFilePaths.pop() as string);
-      }
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+          const receivingBin =
+            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          await BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );

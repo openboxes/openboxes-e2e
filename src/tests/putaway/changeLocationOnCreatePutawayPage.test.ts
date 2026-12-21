@@ -76,14 +76,18 @@ test.describe('Change location on putaway create page and list pages', () => {
         testInfo,
       });
 
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deleteReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const receivingBin =
+            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          await BinLocationUtils.deleteReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );

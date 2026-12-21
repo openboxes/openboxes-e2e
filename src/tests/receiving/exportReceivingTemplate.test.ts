@@ -58,18 +58,22 @@ test.describe.skip('Export receiving template', () => {
       locationService,
       mainLocationService,
     }) => {
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          for (const workbook of workbooks) {
+            workbook.delete();
+          }
 
-      for (const workbook of workbooks) {
-        workbook.delete();
-      }
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deleteReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+          const receivingBin =
+            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          await BinLocationUtils.deleteReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );

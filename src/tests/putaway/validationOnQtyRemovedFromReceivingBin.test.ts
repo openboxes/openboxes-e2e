@@ -141,26 +141,21 @@ test.describe('Assert validation on qty removed from receiving bin', () => {
       // If the test failed before a putaway order was ever created,
       // deleteShipment's own candidate-poll can time out waiting for stock
       // that will never move on its own - nothing clears a receiving bin
-      // that was never put away, so polling longer wouldn't help. Still
-      // attempt the bin cleanup below so a merely transient miss recovers,
-      // but swallow a second failure from it (deactivateReceivingBin itself
-      // rejects while the bin still holds stock) and surface the original
-      // error so a genuine leftover is reported, not silently dropped.
-      try {
-        await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-      } catch (error) {
-        await BinLocationUtils.deactivateReceivingBin({
-          locationService,
-          mainLocationService,
-          receivingBin,
-        }).catch(() => undefined);
-        throw error;
-      }
-
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+      // that was never putaway, so polling longer wouldn't help. cleanup
+      // still runs the bin deactivation below so a merely transient miss
+      // recovers, swallowing a second failure from it (deactivateReceivingBin
+      // itself rejects while the bin still holds stock) and surfacing the
+      // original error so a genuine leftover is reported, not silently
+      // dropped.
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: () =>
+          BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          }),
       });
     }
   );

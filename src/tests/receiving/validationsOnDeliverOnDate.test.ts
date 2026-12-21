@@ -40,13 +40,18 @@ test.describe('Validations on edit Deliver On Date when receiving shipment', () 
       locationService,
       mainLocationService,
     }) => {
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deleteReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const receivingBin =
+            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          await BinLocationUtils.deleteReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );

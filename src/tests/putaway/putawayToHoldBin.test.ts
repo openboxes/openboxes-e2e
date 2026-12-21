@@ -105,22 +105,26 @@ test.describe('Putaway item into hold bin', () => {
         await transactionService.deleteRecentTransactions(2);
       }
 
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          await test.step('Deactivate created bin location', async () => {
+            await BinLocationUtils.deactivateCreatedBin({
+              mainLocationService,
+              locationListPage,
+              createLocationPage,
+              page,
+              binLocationName: holdBinLocationName,
+            });
+          });
 
-      await test.step('Deactivate created bin location', async () => {
-        await BinLocationUtils.deactivateCreatedBin({
-          mainLocationService,
-          locationListPage,
-          createLocationPage,
-          page,
-          binLocationName: holdBinLocationName,
-        });
-      });
-
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+          await BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );

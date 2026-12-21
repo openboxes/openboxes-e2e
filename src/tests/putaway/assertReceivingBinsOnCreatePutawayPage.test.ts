@@ -148,31 +148,42 @@ test.describe('Assert receiving bin on create putaway page', () => {
         await transactionService.deleteRecentTransactions(5);
       }
 
-      await deleteShipment({
-        stockMovementService,
-        STOCK_MOVEMENT: PRIMARY_STOCK_MOVEMENT,
-      });
+      let primaryDeleteError: unknown;
+      try {
+        await deleteShipment({
+          stockMovementService,
+          STOCK_MOVEMENT: PRIMARY_STOCK_MOVEMENT,
+          cleanup: async () => {
+            await BinLocationUtils.deactivateReceivingBin({
+              locationService,
+              mainLocationService,
+              receivingBin:
+                AppConfig.instance.receivingBinPrefix +
+                PRIMARY_STOCK_MOVEMENT.identifier,
+            });
+          },
+        });
+      } catch (error) {
+        primaryDeleteError = error;
+      }
 
       await deleteShipment({
         stockMovementService,
         STOCK_MOVEMENT: SECONDARY_STOCK_MOVEMENT,
+        cleanup: async () => {
+          await BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin:
+              AppConfig.instance.receivingBinPrefix +
+              SECONDARY_STOCK_MOVEMENT.identifier,
+          });
+        },
       });
 
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin:
-          AppConfig.instance.receivingBinPrefix +
-          PRIMARY_STOCK_MOVEMENT.identifier,
-      });
-
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin:
-          AppConfig.instance.receivingBinPrefix +
-          SECONDARY_STOCK_MOVEMENT.identifier,
-      });
+      if (primaryDeleteError) {
+        throw primaryDeleteError;
+      }
     }
   );
 

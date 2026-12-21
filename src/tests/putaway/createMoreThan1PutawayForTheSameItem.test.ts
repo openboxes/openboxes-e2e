@@ -87,18 +87,22 @@ test.describe('Create more than 1 putaway from the same item', () => {
         await transactionService.deleteRecentTransactions(4);
       }
 
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          while (downloadedFilePaths.length) {
+            deleteFile(downloadedFilePaths.pop() as string);
+          }
 
-      while (downloadedFilePaths.length) {
-        deleteFile(downloadedFilePaths.pop() as string);
-      }
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+          const receivingBin =
+            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          await BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );

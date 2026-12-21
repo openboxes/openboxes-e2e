@@ -47,32 +47,36 @@ test.describe('Perform cycle count when item has negative inventory', () => {
       if (cycleCountId) {
         await cycleCountService.deleteCycleCount(facilityId, cycleCountId);
       }
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const productId = AppConfig.instance.products[productCode].readId();
+          await productShowPage.goToPage(productId);
+          await productShowPage.stockHistoryTab.click();
+          await productShowPage.stockHistoryTabSection.isLoaded();
 
-      const productId = AppConfig.instance.products[productCode].readId();
-      await productShowPage.goToPage(productId);
-      await productShowPage.stockHistoryTab.click();
-      await productShowPage.stockHistoryTabSection.isLoaded();
+          const rows = productShowPage.stockHistoryTabSection.rows;
+          const count = await rows.count();
 
-      const rows = productShowPage.stockHistoryTabSection.rows;
-      const count = await rows.count();
-
-      const transactionIds: string[] = [];
-      for (let i = 2; i < count; i++) {
-        const row = productShowPage.stockHistoryTabSection.row(i);
-        const links = await row.transactionLink.all();
-        for (const link of links) {
-          const href = await link.getAttribute('href');
-          const id = href?.match(/showTransaction\/(\w+)/)?.[1];
-          if (id && !transactionIds.includes(id)) {
-            transactionIds.push(id);
+          const transactionIds: string[] = [];
+          for (let i = 2; i < count; i++) {
+            const row = productShowPage.stockHistoryTabSection.row(i);
+            const links = await row.transactionLink.all();
+            for (const link of links) {
+              const href = await link.getAttribute('href');
+              const id = href?.match(/showTransaction\/(\w+)/)?.[1];
+              if (id && !transactionIds.includes(id)) {
+                transactionIds.push(id);
+              }
+            }
           }
-        }
-      }
 
-      for (const id of transactionIds.reverse()) {
-        await transactionService.deleteTransaction(id);
-      }
+          for (const id of transactionIds.reverse()) {
+            await transactionService.deleteTransaction(id);
+          }
+        },
+      });
     }
   );
 

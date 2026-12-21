@@ -81,18 +81,22 @@ test.describe('Putaway item with empty lot', () => {
       if (allPutawaysCompleted) {
         await transactionService.deleteRecentTransactions(6);
       }
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          await RefreshCachesUtils.refreshCaches({
+            navbar,
+          });
 
-      await RefreshCachesUtils.refreshCaches({
-        navbar,
-      });
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+          const receivingBin =
+            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          await BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );

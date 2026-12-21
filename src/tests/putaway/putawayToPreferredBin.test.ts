@@ -118,30 +118,34 @@ test.describe('Putaway to preferred bin and default bin', () => {
       await transactionService.deleteTransactionsForOrders(
         completedPutawayNumbers
       );
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const product2 = await productService.getProduct(Product.FOUR);
+          await productShowPage.goToPage(product2.id);
+          await productShowPage.editProductButton.click();
+          await productEditPage.inventoryLevelsTab.click();
+          await productEditPage.inventoryLevelsTabSection
+            .row(1)
+            .editInventoryLevelButton.click();
+          await expect(
+            productEditPage.inventoryLevelsTabSection.table
+          ).toBeVisible();
+          await productEditPage.inventoryLevelsTabSection.createStockLevelModal.clickDeleteInventoryLevel();
 
-      const product2 = await productService.getProduct(Product.FOUR);
-      await productShowPage.goToPage(product2.id);
-      await productShowPage.editProductButton.click();
-      await productEditPage.inventoryLevelsTab.click();
-      await productEditPage.inventoryLevelsTabSection
-        .row(1)
-        .editInventoryLevelButton.click();
-      await expect(
-        productEditPage.inventoryLevelsTabSection.table
-      ).toBeVisible();
-      await productEditPage.inventoryLevelsTabSection.createStockLevelModal.clickDeleteInventoryLevel();
+          while (downloadedFilePaths.length) {
+            deleteFile(downloadedFilePaths.pop() as string);
+          }
 
-      while (downloadedFilePaths.length) {
-        deleteFile(downloadedFilePaths.pop() as string);
-      }
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+          const receivingBin =
+            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          await BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );

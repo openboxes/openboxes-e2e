@@ -87,18 +87,22 @@ test.describe('Putaway received inbound shipment', () => {
         await transactionService.deleteRecentTransactions(2);
       }
 
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          while (downloadedFilePaths.length) {
+            deleteFile(downloadedFilePaths.pop() as string);
+          }
 
-      while (downloadedFilePaths.length) {
-        deleteFile(downloadedFilePaths.pop() as string);
-      }
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+          const receivingBin =
+            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          await BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );

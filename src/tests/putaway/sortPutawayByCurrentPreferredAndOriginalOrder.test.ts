@@ -112,45 +112,58 @@ test.describe('Sort putaway by current bin, preferred bin and original order', (
         await transactionService.deleteRecentTransactions(3);
       }
 
+      let inboundTwoDeleteError: unknown;
       if (inboundTwo) {
-        await deleteShipment({
-          stockMovementService,
-          STOCK_MOVEMENT: inboundTwo,
-        });
+        const INBOUND_TWO = inboundTwo;
+        try {
+          await deleteShipment({
+            stockMovementService,
+            STOCK_MOVEMENT: INBOUND_TWO,
+            cleanup: async () => {
+              await BinLocationUtils.deactivateReceivingBin({
+                locationService,
+                mainLocationService,
+                receivingBin:
+                  AppConfig.instance.receivingBinPrefix +
+                  INBOUND_TWO.identifier,
+              });
+            },
+          });
+        } catch (error) {
+          inboundTwoDeleteError = error;
+        }
       }
+
       await deleteShipment({
         stockMovementService,
         STOCK_MOVEMENT: inboundOne,
+        cleanup: async () => {
+          // Remove preferred bins for A and B.
+          for (const product of [productA, productB]) {
+            await productShowPage.goToPage(product.id);
+            await productShowPage.editProductButton.click();
+            await productEditPage.inventoryLevelsTab.click();
+            await productEditPage.inventoryLevelsTabSection
+              .row(1)
+              .editInventoryLevelButton.click();
+            await expect(
+              productEditPage.inventoryLevelsTabSection.table
+            ).toBeVisible();
+            await productEditPage.inventoryLevelsTabSection.createStockLevelModal.clickDeleteInventoryLevel();
+          }
+
+          await BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin:
+              AppConfig.instance.receivingBinPrefix + inboundOne.identifier,
+          });
+        },
       });
 
-      // Remove preferred bins for A and B.
-      for (const product of [productA, productB]) {
-        await productShowPage.goToPage(product.id);
-        await productShowPage.editProductButton.click();
-        await productEditPage.inventoryLevelsTab.click();
-        await productEditPage.inventoryLevelsTabSection
-          .row(1)
-          .editInventoryLevelButton.click();
-        await expect(
-          productEditPage.inventoryLevelsTabSection.table
-        ).toBeVisible();
-        await productEditPage.inventoryLevelsTabSection.createStockLevelModal.clickDeleteInventoryLevel();
+      if (inboundTwoDeleteError) {
+        throw inboundTwoDeleteError;
       }
-
-      if (inboundTwo) {
-        await BinLocationUtils.deactivateReceivingBin({
-          locationService,
-          mainLocationService,
-          receivingBin:
-            AppConfig.instance.receivingBinPrefix + inboundTwo.identifier,
-        });
-      }
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin:
-          AppConfig.instance.receivingBinPrefix + inboundOne.identifier,
-      });
     }
   );
 

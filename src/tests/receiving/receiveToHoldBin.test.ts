@@ -63,22 +63,26 @@ test.describe('Receive item into hold bin', () => {
     }) => {
       const receivingBin =
         AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          await test.step('Deactivate created bin location', async () => {
+            await BinLocationUtils.deactivateCreatedBin({
+              mainLocationService,
+              locationListPage,
+              createLocationPage,
+              page,
+              binLocationName: holdBinLocationName,
+            });
+          });
 
-      await test.step('Deactivate created bin location', async () => {
-        await BinLocationUtils.deactivateCreatedBin({
-          mainLocationService,
-          locationListPage,
-          createLocationPage,
-          page,
-          binLocationName: holdBinLocationName,
-        });
-      });
-
-      await BinLocationUtils.deleteReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+          await BinLocationUtils.deleteReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );
