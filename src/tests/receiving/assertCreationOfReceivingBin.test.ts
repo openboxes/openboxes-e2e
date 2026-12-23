@@ -1,4 +1,3 @@
-import AppConfig from '@/config/AppConfig';
 import { LOCATION_URL } from '@/constants/applicationUrls';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
@@ -7,7 +6,7 @@ import CreateLocationPage from '@/pages/location/createLocation/CreateLocationPa
 import LocationListPage from '@/pages/location/LocationListPage';
 import { StockMovementResponse } from '@/types';
 import BinLocationUtils from '@/utils/BinLocationUtils';
-import { deleteShipment } from '@/utils/shipmentUtils';
+import { deleteShipment, getReceivingBinName } from '@/utils/shipmentUtils';
 
 test.describe('Assert creation of receiving bin', () => {
   test.describe.configure({ timeout: 60000 });
@@ -46,17 +45,12 @@ test.describe('Assert creation of receiving bin', () => {
   );
 
   test.afterEach(
-    async ({
-      stockMovementService,
-      locationService,
-      mainLocationService,
-    }) => {
+    async ({ stockMovementService, locationService, mainLocationService }) => {
       await deleteShipment({
         stockMovementService,
         STOCK_MOVEMENT,
         cleanup: async () => {
-          const receivingBin =
-            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
           await BinLocationUtils.deleteReceivingBin({
             locationService,
             mainLocationService,
@@ -96,8 +90,7 @@ test.describe('Assert creation of receiving bin', () => {
     });
 
     await test.step('Assert Bin location is not created yet', async () => {
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
       await createLocationPage.binLocationTabSection.searchField.fill(
         receivingBin
       );
@@ -136,8 +129,7 @@ test.describe('Assert creation of receiving bin', () => {
         .click();
       await newCreateLocationPage.binLocationTab.click();
       await newCreateLocationPage.binLocationTabSection.isLoaded();
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
       await newCreateLocationPage.binLocationTabSection.searchField.fill(
         receivingBin
       );

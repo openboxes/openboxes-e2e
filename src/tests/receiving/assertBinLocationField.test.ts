@@ -1,12 +1,10 @@
-import { Locator } from '@playwright/test';
-
-import AppConfig from '@/config/AppConfig';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
 import { Product } from '@/generated/ProductCodes.generated';
 import { StockMovementResponse } from '@/types';
 import BinLocationUtils from '@/utils/BinLocationUtils';
-import { deleteShipment } from '@/utils/shipmentUtils';
+import { fillAndBlur } from '@/utils/pageUtils';
+import { deleteShipment, getReceivingBinName } from '@/utils/shipmentUtils';
 
 test.describe('Assert bin location not clearable', () => {
   // This test splits a line inside the edit modal, whose own saveAndClose()
@@ -51,8 +49,7 @@ test.describe('Assert bin location not clearable', () => {
         stockMovementService,
         STOCK_MOVEMENT,
         cleanup: async () => {
-          const receivingBin =
-            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
           await BinLocationUtils.deleteReceivingBin({
             locationService,
             mainLocationService,
@@ -68,8 +65,7 @@ test.describe('Assert bin location not clearable', () => {
     receivingPage,
     page,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
 
     await test.step('Go to stock movement show page', async () => {
       await stockMovementShowPage.goToPage(STOCK_MOVEMENT.id);
@@ -91,43 +87,26 @@ test.describe('Assert bin location not clearable', () => {
       await expect(row.clearBinLocationButton).toBeHidden();
     });
 
-    // this input's onChange sometimes doesn't register a plain .fill(), so
-    // the Save button never leaves its disabled state (the required qty
-    // looks unset to the form) - type the value and verify it stuck,
-    // retrying the whole sequence if not, same as the cycle count tables.
-    async function fillQty(numberbox: Locator, value: string) {
-      await expect(async () => {
-        await numberbox.click();
-        await page.keyboard.press('ControlOrMeta+A');
-        await numberbox.pressSequentially(value, { delay: 100 });
-        // A real blur (not a programmatic .blur()) is needed to commit the
-        // typed value, but Tab lands focus on the next control, the bin
-        // location select, opening it and injecting its "Select is
-        // focused..." a11y announcement into the text content the next step
-        // asserts on - click a neutral spot in the modal instead.
-        await receivingPage.receivingStep.editModal.modal.click({
-          position: { x: 10, y: 10 },
-        });
-        await expect(numberbox).toHaveValue(value, { timeout: 2000 });
-      }).toPass({ timeout: 20000 });
-    }
-
     await test.step('Split lines', async () => {
       await receivingPage.receivingStep.table.row(1).editButton.click();
       await receivingPage.receivingStep.editModal.isLoaded();
       await receivingPage.receivingStep.editModal.addLineButton.click();
-      await fillQty(
+      await fillAndBlur(
+        page,
         receivingPage.receivingStep.editModal.table.row(1).receivingNowField
           .numberbox,
-        '5'
+        5,
+        receivingPage.receivingStep.editModal.modal
       );
       await receivingPage.receivingStep.editModal.table
         .row(2)
         .lotNumberField.textbox.fill('E2E-split-lot');
-      await fillQty(
+      await fillAndBlur(
+        page,
         receivingPage.receivingStep.editModal.table.row(2).receivingNowField
           .numberbox,
-        '5'
+        5,
+        receivingPage.receivingStep.editModal.modal
       );
     });
 

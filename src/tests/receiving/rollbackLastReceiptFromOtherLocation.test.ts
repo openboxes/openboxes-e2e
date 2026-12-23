@@ -3,7 +3,11 @@ import { expect, test } from '@/fixtures/fixtures';
 import { Product } from '@/generated/ProductCodes.generated';
 import { StockMovementResponse } from '@/types';
 import BinLocationUtils from '@/utils/BinLocationUtils';
-import { deleteShipment, receiveInbound } from '@/utils/shipmentUtils';
+import {
+  deleteShipment,
+  getReceivingBinName,
+  receiveInbound,
+} from '@/utils/shipmentUtils';
 
 test.describe('Rollback last receipt validation from other location', () => {
   let STOCK_MOVEMENT: StockMovementResponse;
@@ -47,8 +51,7 @@ test.describe('Rollback last receipt validation from other location', () => {
         stockMovementService,
         STOCK_MOVEMENT,
         cleanup: async () => {
-          const receivingBin =
-            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
           await BinLocationUtils.deactivateReceivingBin({
             locationService,
             mainLocationService,

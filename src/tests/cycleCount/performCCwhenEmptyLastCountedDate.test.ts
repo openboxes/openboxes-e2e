@@ -3,7 +3,11 @@ import { DateFormat } from '@/constants/DateFormats';
 import { expect, test } from '@/fixtures/fixtures';
 import { StockMovementResponse } from '@/types';
 import { formatDate, parseDate } from '@/utils/DateUtils';
-import { deleteShipment, receiveInbound } from '@/utils/shipmentUtils';
+import {
+  deleteShipment,
+  getReceivingBinName,
+  receiveInbound,
+} from '@/utils/shipmentUtils';
 
 test.describe('Perform cycle count when last counted date is empty', () => {
   const productCode = '8';
@@ -85,8 +89,7 @@ test.describe('Perform cycle count when last counted date is empty', () => {
     });
 
     await test.step('Assert Bin Location on All Products tab', async () => {
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
       await expect(getProductRowCell(4)).toContainText(receivingBin);
     });
 

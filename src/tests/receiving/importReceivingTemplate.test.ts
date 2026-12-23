@@ -7,7 +7,7 @@ import { Product } from '@/generated/ProductCodes.generated';
 import { StockMovementResponse } from '@/types';
 import BinLocationUtils from '@/utils/BinLocationUtils';
 import { getDateByOffset } from '@/utils/DateUtils';
-import { deleteShipment } from '@/utils/shipmentUtils';
+import { deleteShipment, getReceivingBinName } from '@/utils/shipmentUtils';
 import UniqueIdentifier from '@/utils/UniqueIdentifier';
 import { WorkbookUtils } from '@/utils/WorkbookUtils';
 
@@ -52,11 +52,7 @@ test.describe.skip('Import receiving template', () => {
   );
 
   test.afterEach(
-    async ({
-      stockMovementService,
-      locationService,
-      mainLocationService,
-    }) => {
+    async ({ stockMovementService, locationService, mainLocationService }) => {
       await deleteShipment({
         stockMovementService,
         STOCK_MOVEMENT,
@@ -65,8 +61,7 @@ test.describe.skip('Import receiving template', () => {
             workbook.delete();
           }
 
-          const receivingBin =
-            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
           await BinLocationUtils.deleteReceivingBin({
             locationService,
             mainLocationService,

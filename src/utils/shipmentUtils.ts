@@ -12,6 +12,10 @@ export const getShipmentId = (stockMovement: StockMovementResponse) => {
   return stockMovement.associations.shipment.id;
 };
 
+export const getReceivingBinName = (stockMovement: StockMovementResponse) => {
+  return AppConfig.instance.receivingBinPrefix + stockMovement.identifier;
+};
+
 export const getShipmentItemId = (
   receipt: ReceiptResponse,
   containerIndex: number,
@@ -46,8 +50,7 @@ export async function receiveInbound(
   );
   const shipmentId = getShipmentId(refreshed);
   const { data: receipt } = await receivingService.getReceipt(shipmentId);
-  const receivingBin =
-    AppConfig.instance.receivingBinPrefix + stockMovement.identifier;
+  const receivingBin = getReceivingBinName(stockMovement);
 
   await receivingService.createReceivingBin(shipmentId, receipt);
   await receivingService.updateReceivingItems(

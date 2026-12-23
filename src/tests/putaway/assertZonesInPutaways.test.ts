@@ -13,6 +13,7 @@ import { cleanupPendingPutaways } from '@/utils/putawayUtils';
 import RefreshCachesUtils from '@/utils/RefreshCaches';
 import {
   deleteShipment,
+  getReceivingBinName,
   getShipmentId,
   getShipmentItemId,
 } from '@/utils/shipmentUtils';
@@ -72,8 +73,7 @@ test.describe('Assert zones on putaway pages', () => {
           await stockMovementService.getStockMovement(STOCK_MOVEMENT.id);
         const shipmentId = getShipmentId(stockMovement);
         const { data: receipt } = await receivingService.getReceipt(shipmentId);
-        const receivingBin =
-          AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+        const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
 
         await receivingService.createReceivingBin(shipmentId, receipt);
 
@@ -245,8 +245,7 @@ test.describe('Assert zones on putaway pages', () => {
             deleteFile(downloadedFilePaths.pop() as string);
           }
 
-          const receivingBin =
-            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
           await BinLocationUtils.deactivateReceivingBin({
             locationService,
             mainLocationService,
@@ -265,8 +264,7 @@ test.describe('Assert zones on putaway pages', () => {
     putawayDetailsPage,
     page,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const internalLocation = await internalLocationService.getLocation();
 
     await test.step('Go to create putaway page', async () => {

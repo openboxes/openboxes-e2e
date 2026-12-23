@@ -1,5 +1,4 @@
 import Navbar from '@/components/Navbar';
-import AppConfig from '@/config/AppConfig';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
 import { Product } from '@/generated/ProductCodes.generated';
@@ -12,6 +11,7 @@ import { cleanupPendingPutaways } from '@/utils/putawayUtils';
 import RefreshCachesUtils from '@/utils/RefreshCaches';
 import {
   deleteShipment,
+  getReceivingBinName,
   getShipmentId,
   getShipmentItemId,
 } from '@/utils/shipmentUtils';
@@ -57,8 +57,7 @@ test.describe('Perform putaway as manager user', () => {
         await stockMovementService.getStockMovement(STOCK_MOVEMENT.id);
       const shipmentId = getShipmentId(stockMovement);
       const { data: receipt } = await receivingService.getReceipt(shipmentId);
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
 
       await receivingService.createReceivingBin(shipmentId, receipt);
 
@@ -104,8 +103,7 @@ test.describe('Perform putaway as manager user', () => {
         stockMovementService,
         STOCK_MOVEMENT,
         cleanup: async () => {
-          const receivingBin =
-            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
           await BinLocationUtils.deactivateReceivingBin({
             locationService,
             mainLocationService,
@@ -120,8 +118,7 @@ test.describe('Perform putaway as manager user', () => {
     managerUserContext,
     internalLocationService,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const internalLocation = await internalLocationService.getLocation();
 
     const managerUserPage = await managerUserContext.newPage();

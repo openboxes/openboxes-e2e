@@ -8,6 +8,7 @@ import { cleanupPendingPutaways } from '@/utils/putawayUtils';
 import RefreshCachesUtils from '@/utils/RefreshCaches';
 import {
   deleteShipment,
+  getReceivingBinName,
   getShipmentId,
   getShipmentItemId,
 } from '@/utils/shipmentUtils';
@@ -44,8 +45,7 @@ test.describe('Change location on putaway create page and list pages', () => {
         await stockMovementService.getStockMovement(STOCK_MOVEMENT.id);
       const shipmentId = getShipmentId(stockMovement);
       const { data: receipt } = await receivingService.getReceipt(shipmentId);
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
 
       await receivingService.createReceivingBin(shipmentId, receipt);
 
@@ -80,8 +80,7 @@ test.describe('Change location on putaway create page and list pages', () => {
         stockMovementService,
         STOCK_MOVEMENT,
         cleanup: async () => {
-          const receivingBin =
-            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
           await BinLocationUtils.deleteReceivingBin({
             locationService,
             mainLocationService,
@@ -103,8 +102,7 @@ test.describe('Change location on putaway create page and list pages', () => {
     putawayListPage,
     authService,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const product = await productService.getProduct(Product.FIVE);
     const mainLocation = await mainLocationService.getLocation();
     const depotLocation = await depotLocationService.getLocation();

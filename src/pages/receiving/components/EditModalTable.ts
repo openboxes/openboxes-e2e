@@ -56,9 +56,8 @@ class Row extends BasePageModel {
   }
 
   async getProductSelect(name: string) {
-    // .fill() doesn't reliably trigger this select's filtering (same class
-    // of bug as ReceivingTable's bin location select), so type it like a
-    // real user instead, same as Row.selectBinLocation there.
+    // .fill() doesn't reliably trigger this select's filtering, so type it
+    // like a real user instead.
     await this.productSelect.click();
     await this.page.keyboard.type(name);
     await this.page

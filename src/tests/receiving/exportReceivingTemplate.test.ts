@@ -1,13 +1,12 @@
 import _ from 'lodash';
 
-import AppConfig from '@/config/AppConfig';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
 import { Product } from '@/generated/ProductCodes.generated';
 import { StockMovementResponse } from '@/types';
 import BinLocationUtils from '@/utils/BinLocationUtils';
 import { formatDate, getDateByOffset } from '@/utils/DateUtils';
-import { deleteShipment } from '@/utils/shipmentUtils';
+import { deleteShipment, getReceivingBinName } from '@/utils/shipmentUtils';
 import UniqueIdentifier from '@/utils/UniqueIdentifier';
 import { WorkbookUtils } from '@/utils/WorkbookUtils';
 
@@ -53,11 +52,7 @@ test.describe.skip('Export receiving template', () => {
   );
 
   test.afterEach(
-    async ({
-      stockMovementService,
-      locationService,
-      mainLocationService,
-    }) => {
+    async ({ stockMovementService, locationService, mainLocationService }) => {
       await deleteShipment({
         stockMovementService,
         STOCK_MOVEMENT,
@@ -66,8 +61,7 @@ test.describe.skip('Export receiving template', () => {
             workbook.delete();
           }
 
-          const receivingBin =
-            AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
           await BinLocationUtils.deleteReceivingBin({
             locationService,
             mainLocationService,
@@ -96,8 +90,7 @@ test.describe.skip('Export receiving template', () => {
         productName: PRODUCT_ONE.name,
         lotNumber: lot,
         expirationDate: formatDate(getDateByOffset(new Date(), 3)),
-        binLocation:
-          AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier,
+        binLocation: getReceivingBinName(STOCK_MOVEMENT),
         quantityShipped: '20',
         quantityReceived: '20',
         quantityToReceive: '20',
@@ -105,8 +98,7 @@ test.describe.skip('Export receiving template', () => {
       {
         productCode: PRODUCT_THREE.productCode,
         productName: PRODUCT_THREE.name,
-        binLocation:
-          AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier,
+        binLocation: getReceivingBinName(STOCK_MOVEMENT),
         quantityShipped: '50',
         quantityReceived: '25',
         quantityToReceive: '50',
@@ -114,8 +106,7 @@ test.describe.skip('Export receiving template', () => {
       {
         productCode: PRODUCT_TWO.productCode,
         productName: PRODUCT_TWO.name,
-        binLocation:
-          AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier,
+        binLocation: getReceivingBinName(STOCK_MOVEMENT),
         quantityShipped: '12',
         quantityToReceive: '12',
         receivingNowQty: '12',

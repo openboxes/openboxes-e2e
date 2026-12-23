@@ -1,7 +1,11 @@
 import AppConfig from '@/config/AppConfig';
 import { expect, test } from '@/fixtures/fixtures';
 import { StockMovementResponse } from '@/types';
-import { deleteShipment, receiveInbound } from '@/utils/shipmentUtils';
+import {
+  deleteShipment,
+  getReceivingBinName,
+  receiveInbound,
+} from '@/utils/shipmentUtils';
 
 test.describe('Perform cycle count when item has negative inventory', () => {
   const productCode = '9';
@@ -56,12 +60,15 @@ test.describe('Perform cycle count when item has negative inventory', () => {
           await productShowPage.stockHistoryTab.click();
           await productShowPage.stockHistoryTabSection.isLoaded();
 
-          const rows = productShowPage.stockHistoryTabSection.rows;
-          const count = await rows.count();
+          // the first 2 rows are the inbound receipt that deleteShipment
+          // above already rolls back - only the cycle count's own rows need
+          // their transactions deleted here
+          const rows = (
+            await productShowPage.stockHistoryTabSection.getRows()
+          ).slice(2);
 
           const transactionIds: string[] = [];
-          for (let i = 2; i < count; i++) {
-            const row = productShowPage.stockHistoryTabSection.row(i);
+          for (const row of rows) {
             const links = await row.transactionLink.all();
             for (const link of links) {
               const href = await link.getAttribute('href');
@@ -95,8 +102,7 @@ test.describe('Perform cycle count when item has negative inventory', () => {
     test.setTimeout(120_000);
 
     const productId = AppConfig.instance.products[productCode].readId();
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     let inboundTransferInRowIndex: number;
 
     await test.step('Open All Products tab and assert product is not displayed first', async () => {
@@ -155,9 +161,12 @@ test.describe('Perform cycle count when item has negative inventory', () => {
         // the test on its own if the response doesn't match for some reason)
         await Promise.all([
           page
-            .waitForResponse((res) => res.url().includes('template=transferStock'), {
-              timeout: 5000,
-            })
+            .waitForResponse(
+              (res) => res.url().includes('template=transferStock'),
+              {
+                timeout: 5000,
+              }
+            )
             .catch(() => undefined),
           productShowPage.inStockTabSection.stockTransferDialog.selectLocation(
             ccDepot.name
@@ -286,7 +295,9 @@ test.describe('Perform cycle count when item has negative inventory', () => {
       await ccBin2Row.fillQuantityCounted('10');
 
       const receivingBinRow = countStepPage.countStepTable.row(
-        await countStepPage.countStepTable.getRowIndexByBinLocation(receivingBin)
+        await countStepPage.countStepTable.getRowIndexByBinLocation(
+          receivingBin
+        )
       );
       await expect(receivingBinRow.binLocation).toContainText(receivingBin);
       await receivingBinRow.fillQuantityCounted('0');
