@@ -6,7 +6,7 @@ import { Product } from '@/generated/ProductCodes.generated';
 import { StockMovementResponse } from '@/types';
 import BinLocationUtils from '@/utils/BinLocationUtils';
 import { formatDate, getToday } from '@/utils/DateUtils';
-import { deleteShipment } from '@/utils/shipmentUtils';
+import { deleteShipment, getReceivingBinName } from '@/utils/shipmentUtils';
 
 test.describe('Receive inbound stock movement', () => {
   let STOCK_MOVEMENT: StockMovementResponse;
@@ -45,15 +45,10 @@ test.describe('Receive inbound stock movement', () => {
   );
 
   test.afterEach(
-    async ({
-      stockMovementService,
-      locationService,
-      mainLocationService,
-    }) => {
+    async ({ stockMovementService, locationService, mainLocationService }) => {
       await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
 
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
       await BinLocationUtils.deleteReceivingBin({
         locationService,
         mainLocationService,
@@ -92,21 +87,13 @@ test.describe('Receive inbound stock movement', () => {
 
     await test.step('Assert table column headers on receiving page', async () => {
       await receivingPage.assertColumnHeaderIsVisibleOnReceivingStep('Code');
-      await receivingPage.assertColumnHeaderIsVisibleOnReceivingStep(
-        'Product'
-      );
-      await receivingPage.assertColumnHeaderIsVisibleOnReceivingStep(
-        'Shipped'
-      );
+      await receivingPage.assertColumnHeaderIsVisibleOnReceivingStep('Product');
+      await receivingPage.assertColumnHeaderIsVisibleOnReceivingStep('Shipped');
       await receivingPage.assertColumnHeaderIsVisibleOnReceivingStep(
         'Receiving now'
       );
-      await receivingPage.assertColumnHeaderIsVisibleOnReceivingStep(
-        'Status'
-      );
-      await receivingPage.assertColumnHeaderIsVisibleOnReceivingStep(
-        'Actions'
-      );
+      await receivingPage.assertColumnHeaderIsVisibleOnReceivingStep('Status');
+      await receivingPage.assertColumnHeaderIsVisibleOnReceivingStep('Actions');
     });
 
     await test.step('Assert product in receiving table', async () => {
@@ -139,22 +126,14 @@ test.describe('Receive inbound stock movement', () => {
 
     await test.step('Assert table column headers on checking page', async () => {
       await receivingPage.assertColumnHeaderIsVisibleOnCheckingStep('Code');
-      await receivingPage.assertColumnHeaderIsVisibleOnCheckingStep(
-        'Product'
-      );
-      await receivingPage.assertColumnHeaderIsVisibleOnCheckingStep(
-        'Shipped'
-      );
+      await receivingPage.assertColumnHeaderIsVisibleOnCheckingStep('Product');
+      await receivingPage.assertColumnHeaderIsVisibleOnCheckingStep('Shipped');
       await receivingPage.assertColumnHeaderIsVisibleOnCheckingStep(
         'Receiving now'
       );
       await receivingPage.assertColumnHeaderIsVisibleOnCheckingStep('Status');
-      await receivingPage.assertColumnHeaderIsVisibleOnCheckingStep(
-        'Location'
-      );
-      await receivingPage.assertColumnHeaderIsVisibleOnCheckingStep(
-        'Actions'
-      );
+      await receivingPage.assertColumnHeaderIsVisibleOnCheckingStep('Location');
+      await receivingPage.assertColumnHeaderIsVisibleOnCheckingStep('Actions');
       await receivingPage.assertColumnHeaderIsVisibleOnCheckingStep(
         'Cancel Remaining'
       );
@@ -182,9 +161,7 @@ test.describe('Receive inbound stock movement', () => {
       const destinationName = (await mainLocationService.getLocation()).name;
       await receivingPage.checkStep.isLoaded();
       await expect(receivingPage.checkStep.shimpentInformation).toBeVisible();
-      await expect(receivingPage.checkStep.originField).toHaveText(
-        originName
-      );
+      await expect(receivingPage.checkStep.originField).toHaveText(originName);
       await expect(receivingPage.checkStep.destinationField).toHaveText(
         destinationName
       );

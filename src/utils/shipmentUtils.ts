@@ -12,6 +12,10 @@ export const getShipmentId = (stockMovement: StockMovementResponse) => {
   return stockMovement.associations.shipment.id;
 };
 
+export const getReceivingBinName = (stockMovement: StockMovementResponse) => {
+  return AppConfig.instance.receivingBinPrefix + stockMovement.identifier;
+};
+
 export const getShipmentItemId = (
   receipt: ReceiptResponse,
   containerIndex: number,
@@ -46,8 +50,7 @@ export async function receiveInbound(
   );
   const shipmentId = getShipmentId(refreshed);
   const { data: receipt } = await receivingService.getReceipt(shipmentId);
-  const receivingBin =
-    AppConfig.instance.receivingBinPrefix + stockMovement.identifier;
+  const receivingBin = getReceivingBinName(stockMovement);
 
   await receivingService.createReceivingBin(shipmentId, receipt);
   await receivingService.updateReceivingItems(
@@ -64,8 +67,33 @@ export async function receiveInbound(
 /**
   Deletes a stock movement through the API regardless of the shipment status,
   rolling back the received and shipped events first when needed.
+
+  A failed rollback (the shipment progressed further than a single-event
+  rollback can cleanly undo, e.g. after a completed partial receipt) must not
+  skip the caller's own cleanup (deactivating/deleting the receiving bin,
+  restoring a changed location, etc.), or that leftover data never gets
+  cleaned up. Pass it as `cleanup` so it always runs - even when deleteShipment
+  itself throws - while the original error still fails the test.
 */
 export async function deleteShipment({
+  stockMovementService,
+  STOCK_MOVEMENT,
+  cleanup,
+}: {
+  STOCK_MOVEMENT: StockMovementResponse;
+  stockMovementService: StockMovementService;
+  cleanup?: () => Promise<void>;
+}) {
+  try {
+    await deleteShipmentInner({ stockMovementService, STOCK_MOVEMENT });
+  } catch (error) {
+    await cleanup?.().catch(() => undefined);
+    throw error;
+  }
+  await cleanup?.();
+}
+
+async function deleteShipmentInner({
   stockMovementService,
   STOCK_MOVEMENT,
 }: {

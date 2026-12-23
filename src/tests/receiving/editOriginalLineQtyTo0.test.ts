@@ -1,11 +1,11 @@
-import AppConfig from '@/config/AppConfig';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
 import { Product } from '@/generated/ProductCodes.generated';
 import { StockMovementResponse } from '@/types';
 import BinLocationUtils from '@/utils/BinLocationUtils';
 import { getDateByOffset } from '@/utils/DateUtils';
-import { deleteShipment } from '@/utils/shipmentUtils';
+import { fillAndBlur } from '@/utils/pageUtils';
+import { deleteShipment, getReceivingBinName } from '@/utils/shipmentUtils';
 import UniqueIdentifier from '@/utils/UniqueIdentifier';
 
 test.describe('Edit qty of original line to 0', () => {
@@ -62,24 +62,24 @@ test.describe('Edit qty of original line to 0', () => {
   );
 
   test.afterEach(
-    async ({
-      stockMovementService,
-      locationService,
-      mainLocationService,
-    }) => {
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deleteReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+    async ({ stockMovementService, locationService, mainLocationService }) => {
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
+          await BinLocationUtils.deleteReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );
 
   test('Edit qty of original line to 0', async ({
+    page,
     stockMovementShowPage,
     receivingPage,
   }) => {
@@ -96,13 +96,21 @@ test.describe('Edit qty of original line to 0', () => {
     await test.step('Open edit modal for item with lot and move its qty to a line without lot', async () => {
       await receivingPage.receivingStep.table.row(3).editButton.click();
       await receivingPage.receivingStep.editModal.isLoaded();
-      await receivingPage.receivingStep.editModal.table
-        .row(1)
-        .receivingNowField.numberbox.fill('0');
+      await fillAndBlur(
+        page,
+        receivingPage.receivingStep.editModal.table.row(1).receivingNowField
+          .numberbox,
+        0,
+        receivingPage.receivingStep.editModal.modal
+      );
       await receivingPage.receivingStep.editModal.addLineButton.click();
-      await receivingPage.receivingStep.editModal.table
-        .row(2)
-        .receivingNowField.numberbox.fill('200');
+      await fillAndBlur(
+        page,
+        receivingPage.receivingStep.editModal.table.row(2).receivingNowField
+          .numberbox,
+        200,
+        receivingPage.receivingStep.editModal.modal
+      );
       await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });
@@ -223,23 +231,24 @@ test.describe('Edit original line to other product in the middle of receipt', ()
   );
 
   test.afterEach(
-    async ({
-      stockMovementService,
-      locationService,
-      mainLocationService,
-    }) => {
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deleteReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+    async ({ stockMovementService, locationService, mainLocationService }) => {
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
+          await BinLocationUtils.deleteReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );
 
   test('Edit qty of original line to 0 and edit product to other', async ({
+    page,
     stockMovementShowPage,
     receivingPage,
     productService,
@@ -258,9 +267,13 @@ test.describe('Edit original line to other product in the middle of receipt', ()
       const PRODUCT_FIVE = await productService.getProduct(Product.FIVE);
       await receivingPage.receivingStep.table.row(1).editButton.click();
       await receivingPage.receivingStep.editModal.isLoaded();
-      await receivingPage.receivingStep.editModal.table
-        .row(1)
-        .receivingNowField.numberbox.fill('0');
+      await fillAndBlur(
+        page,
+        receivingPage.receivingStep.editModal.table.row(1).receivingNowField
+          .numberbox,
+        0,
+        receivingPage.receivingStep.editModal.modal
+      );
       await receivingPage.receivingStep.editModal.addLineButton.click();
       await receivingPage.receivingStep.editModal.table
         .row(2)
@@ -268,9 +281,13 @@ test.describe('Edit original line to other product in the middle of receipt', ()
       await receivingPage.receivingStep.editModal.table
         .row(2)
         .getProductSelect(PRODUCT_FIVE.name);
-      await receivingPage.receivingStep.editModal.table
-        .row(2)
-        .receivingNowField.numberbox.fill('10');
+      await fillAndBlur(
+        page,
+        receivingPage.receivingStep.editModal.table.row(2).receivingNowField
+          .numberbox,
+        10,
+        receivingPage.receivingStep.editModal.modal
+      );
       await receivingPage.receivingStep.editModal.saveAndClose();
       await receivingPage.receivingStep.isLoaded();
     });

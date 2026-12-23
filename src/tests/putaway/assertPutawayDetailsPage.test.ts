@@ -13,6 +13,7 @@ import { cleanupPendingPutaways } from '@/utils/putawayUtils';
 import RefreshCachesUtils from '@/utils/RefreshCaches';
 import {
   deleteShipment,
+  getReceivingBinName,
   getShipmentId,
   getShipmentItemId,
 } from '@/utils/shipmentUtils';
@@ -52,8 +53,7 @@ test.describe('Assert putaway details page', () => {
         await stockMovementService.getStockMovement(STOCK_MOVEMENT.id);
       const shipmentId = getShipmentId(stockMovement);
       const { data: receipt } = await receivingService.getReceipt(shipmentId);
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
 
       await receivingService.createReceivingBin(shipmentId, receipt);
 
@@ -89,18 +89,21 @@ test.describe('Assert putaway details page', () => {
         await transactionService.deleteRecentTransactions(2);
       }
 
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          while (downloadedFilePaths.length) {
+            deleteFile(downloadedFilePaths.pop() as string);
+          }
 
-      while (downloadedFilePaths.length) {
-        deleteFile(downloadedFilePaths.pop() as string);
-      }
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
+          await BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );
@@ -117,8 +120,7 @@ test.describe('Assert putaway details page', () => {
     mainUserService,
   }) => {
     const internalLocation = await internalLocationService.getLocation();
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const currentLocation = await mainLocationService.getLocation();
     const mainUser = await mainUserService.getUser();
 

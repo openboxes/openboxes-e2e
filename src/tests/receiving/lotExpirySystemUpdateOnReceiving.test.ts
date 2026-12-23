@@ -1,4 +1,3 @@
-import AppConfig from '@/config/AppConfig';
 import { DateFormat } from '@/constants/DateFormats';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
@@ -6,10 +5,15 @@ import { Product } from '@/generated/ProductCodes.generated';
 import { StockMovementResponse } from '@/types';
 import BinLocationUtils from '@/utils/BinLocationUtils';
 import { formatDate, getDateByOffset, getToday } from '@/utils/DateUtils';
-import { deleteShipment } from '@/utils/shipmentUtils';
+import { deleteShipment, getReceivingBinName } from '@/utils/shipmentUtils';
 import UniqueIdentifier from '@/utils/UniqueIdentifier';
 
 test.describe('Lot number system expiry date modification on receiving workflow', () => {
+  // These tests create and receive a stock movement, then edit it in the
+  // receiving edit modal - on a slow backend the Save button stays disabled
+  // longer than the default 60s test timeout allows.
+  test.describe.configure({ timeout: 90 * 1000 });
+
   const STOCK_MOVEMENTS: StockMovementResponse[] = [];
 
   test.afterEach(
@@ -30,15 +34,18 @@ test.describe('Lot number system expiry date modification on receiving workflow'
         });
 
         await test.step(`Delete stock movement "${STOCK_MOVEMENT.id}"`, async () => {
-          await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-        });
-
-        const receivingBin =
-          AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-        await BinLocationUtils.deleteReceivingBin({
-          locationService,
-          mainLocationService,
-          receivingBin,
+          await deleteShipment({
+            stockMovementService,
+            STOCK_MOVEMENT,
+            cleanup: async () => {
+              const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
+              await BinLocationUtils.deleteReceivingBin({
+                locationService,
+                mainLocationService,
+                receivingBin,
+              });
+            },
+          });
         });
       }
     }

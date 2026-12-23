@@ -1,10 +1,10 @@
-import AppConfig from '@/config/AppConfig';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
 import { Product } from '@/generated/ProductCodes.generated';
 import { StockMovementResponse } from '@/types';
 import BinLocationUtils from '@/utils/BinLocationUtils';
-import { deleteShipment } from '@/utils/shipmentUtils';
+import { fillAndBlur } from '@/utils/pageUtils';
+import { deleteShipment, getReceivingBinName } from '@/utils/shipmentUtils';
 
 test.describe('Assert bin location not clearable', () => {
   // This test splits a line inside the edit modal, whose own saveAndClose()
@@ -45,13 +45,17 @@ test.describe('Assert bin location not clearable', () => {
 
   test.afterEach(
     async ({ stockMovementService, locationService, mainLocationService }) => {
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deleteReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
+          await BinLocationUtils.deleteReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );
@@ -59,9 +63,9 @@ test.describe('Assert bin location not clearable', () => {
   test('Assert bin location not clearable', async ({
     stockMovementShowPage,
     receivingPage,
+    page,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
 
     await test.step('Go to stock movement show page', async () => {
       await stockMovementShowPage.goToPage(STOCK_MOVEMENT.id);
@@ -87,15 +91,23 @@ test.describe('Assert bin location not clearable', () => {
       await receivingPage.receivingStep.table.row(1).editButton.click();
       await receivingPage.receivingStep.editModal.isLoaded();
       await receivingPage.receivingStep.editModal.addLineButton.click();
-      await receivingPage.receivingStep.editModal.table
-        .row(1)
-        .receivingNowField.numberbox.fill('5');
+      await fillAndBlur(
+        page,
+        receivingPage.receivingStep.editModal.table.row(1).receivingNowField
+          .numberbox,
+        5,
+        receivingPage.receivingStep.editModal.modal
+      );
       await receivingPage.receivingStep.editModal.table
         .row(2)
         .lotNumberField.textbox.fill('E2E-split-lot');
-      await receivingPage.receivingStep.editModal.table
-        .row(2)
-        .receivingNowField.numberbox.fill('5');
+      await fillAndBlur(
+        page,
+        receivingPage.receivingStep.editModal.table.row(2).receivingNowField
+          .numberbox,
+        5,
+        receivingPage.receivingStep.editModal.modal
+      );
     });
 
     await test.step('Assert bin location field content in edit modal', async () => {

@@ -1,4 +1,3 @@
-import AppConfig from '@/config/AppConfig';
 import { expect, test } from '@/fixtures/fixtures';
 import { Product } from '@/generated/ProductCodes.generated';
 import {
@@ -10,7 +9,11 @@ import BinLocationUtils from '@/utils/BinLocationUtils';
 import { assignPreferredBin } from '@/utils/productUtils';
 import { cleanupPendingPutaways } from '@/utils/putawayUtils';
 import RefreshCachesUtils from '@/utils/RefreshCaches';
-import { deleteShipment, receiveInbound } from '@/utils/shipmentUtils';
+import {
+  deleteShipment,
+  getReceivingBinName,
+  receiveInbound,
+} from '@/utils/shipmentUtils';
 import { byNameAsc } from '@/utils/sortUtils';
 
 /**
@@ -112,45 +115,52 @@ test.describe('Sort putaway by current bin, preferred bin and original order', (
         await transactionService.deleteRecentTransactions(3);
       }
 
-      if (inboundTwo) {
+      // inboundOne's delete/cleanup must run whether or not inboundTwo's
+      // throws, so it goes in `finally` instead of being gated on a tracked
+      // error - an inboundTwo error still propagates on its own once
+      // `finally` completes
+      try {
+        if (inboundTwo) {
+          const INBOUND_TWO = inboundTwo;
+          await deleteShipment({
+            stockMovementService,
+            STOCK_MOVEMENT: INBOUND_TWO,
+            cleanup: async () => {
+              await BinLocationUtils.deactivateReceivingBin({
+                locationService,
+                mainLocationService,
+                receivingBin: getReceivingBinName(INBOUND_TWO),
+              });
+            },
+          });
+        }
+      } finally {
         await deleteShipment({
           stockMovementService,
-          STOCK_MOVEMENT: inboundTwo,
+          STOCK_MOVEMENT: inboundOne,
+          cleanup: async () => {
+            // Remove preferred bins for A and B.
+            for (const product of [productA, productB]) {
+              await productShowPage.goToPage(product.id);
+              await productShowPage.editProductButton.click();
+              await productEditPage.inventoryLevelsTab.click();
+              await productEditPage.inventoryLevelsTabSection
+                .row(1)
+                .editInventoryLevelButton.click();
+              await expect(
+                productEditPage.inventoryLevelsTabSection.table
+              ).toBeVisible();
+              await productEditPage.inventoryLevelsTabSection.createStockLevelModal.clickDeleteInventoryLevel();
+            }
+
+            await BinLocationUtils.deactivateReceivingBin({
+              locationService,
+              mainLocationService,
+              receivingBin: getReceivingBinName(inboundOne),
+            });
+          },
         });
       }
-      await deleteShipment({
-        stockMovementService,
-        STOCK_MOVEMENT: inboundOne,
-      });
-
-      // Remove preferred bins for A and B.
-      for (const product of [productA, productB]) {
-        await productShowPage.goToPage(product.id);
-        await productShowPage.editProductButton.click();
-        await productEditPage.inventoryLevelsTab.click();
-        await productEditPage.inventoryLevelsTabSection
-          .row(1)
-          .editInventoryLevelButton.click();
-        await expect(
-          productEditPage.inventoryLevelsTabSection.table
-        ).toBeVisible();
-        await productEditPage.inventoryLevelsTabSection.createStockLevelModal.clickDeleteInventoryLevel();
-      }
-
-      if (inboundTwo) {
-        await BinLocationUtils.deactivateReceivingBin({
-          locationService,
-          mainLocationService,
-          receivingBin:
-            AppConfig.instance.receivingBinPrefix + inboundTwo.identifier,
-        });
-      }
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin:
-          AppConfig.instance.receivingBinPrefix + inboundOne.identifier,
-      });
     }
   );
 
