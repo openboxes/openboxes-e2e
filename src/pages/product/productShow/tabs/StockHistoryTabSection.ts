@@ -21,6 +21,11 @@ class StockHistoryTabSection extends BasePageModel {
   row(index: number) {
     return new Row(this.page, this.rows.nth(index));
   }
+
+  async getRows(): Promise<Row[]> {
+    const locators = await this.rows.all();
+    return locators.map((locator) => new Row(this.page, locator));
+  }
 }
 
 class Row extends BasePageModel {

@@ -1,4 +1,3 @@
-import AppConfig from '@/config/AppConfig';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
 import { Product } from '@/generated/ProductCodes.generated';
@@ -8,6 +7,7 @@ import { cleanupPendingPutaways } from '@/utils/putawayUtils';
 import RefreshCachesUtils from '@/utils/RefreshCaches';
 import {
   deleteShipment,
+  getReceivingBinName,
   getShipmentId,
   getShipmentItemId,
 } from '@/utils/shipmentUtils';
@@ -53,8 +53,7 @@ test.describe('Create putaway for more than 1 item, separate putaways', () => {
         await stockMovementService.getStockMovement(STOCK_MOVEMENT.id);
       const shipmentId = getShipmentId(stockMovement);
       const { data: receipt } = await receivingService.getReceipt(shipmentId);
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
 
       await receivingService.createReceivingBin(shipmentId, receipt);
 
@@ -94,14 +93,17 @@ test.describe('Create putaway for more than 1 item, separate putaways', () => {
       await transactionService.deleteTransactionsForOrders(
         completedPutawayNumbers
       );
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
+          await BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );
@@ -115,8 +117,7 @@ test.describe('Create putaway for more than 1 item, separate putaways', () => {
     putawayDetailsPage,
     putawayListPage,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const internalLocation = await internalLocationService.getLocation();
 
     await test.step('Go to create putaway page', async () => {
@@ -311,8 +312,7 @@ test.describe('Putaway 2 items in the same putaway', () => {
         await stockMovementService.getStockMovement(STOCK_MOVEMENT.id);
       const shipmentId = getShipmentId(stockMovement);
       const { data: receipt } = await receivingService.getReceipt(shipmentId);
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
 
       await receivingService.createReceivingBin(shipmentId, receipt);
 
@@ -362,8 +362,7 @@ test.describe('Putaway 2 items in the same putaway', () => {
 
       await stockMovementService.deleteStockMovement(STOCK_MOVEMENT.id);
 
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
       await BinLocationUtils.deactivateReceivingBin({
         locationService,
         mainLocationService,
@@ -381,8 +380,7 @@ test.describe('Putaway 2 items in the same putaway', () => {
     putawayDetailsPage,
     productService,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const product = await productService.getProduct(Product.FIVE);
     const product2 = await productService.getProduct(Product.FOUR);
     const internalLocation = await internalLocationService.getLocation();

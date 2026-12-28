@@ -1,11 +1,10 @@
-import AppConfig from '@/config/AppConfig';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
 import { Product } from '@/generated/ProductCodes.generated';
 import { StockMovementResponse } from '@/types';
 import BinLocationUtils from '@/utils/BinLocationUtils';
 import { pageContainsValues } from '@/utils/pageUtils';
-import { deleteShipment } from '@/utils/shipmentUtils';
+import { deleteShipment, getReceivingBinName } from '@/utils/shipmentUtils';
 import { captureRowValues } from '@/utils/tableUtils';
 
 test.describe('Assert Goods Receipt Note is created and opened', () => {
@@ -40,18 +39,18 @@ test.describe('Assert Goods Receipt Note is created and opened', () => {
   );
 
   test.afterEach(
-    async ({
-      stockMovementService,
-      locationService,
-      mainLocationService,
-    }) => {
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deleteReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+    async ({ stockMovementService, locationService, mainLocationService }) => {
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
+          await BinLocationUtils.deleteReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );
@@ -118,7 +117,9 @@ test.describe('Assert Goods Receipt Note is created and opened', () => {
         .row(7)
         .downloadButton.click();
       const popup = await popupPromise;
-      await expect(popup.getByTestId('document-title')).toHaveText('Goods Receipt Note');
+      await expect(popup.getByTestId('document-title')).toHaveText(
+        'Goods Receipt Note'
+      );
       expect(await pageContainsValues(popup, expectedValues)).toBeTruthy();
       await popup.close();
     });
@@ -154,7 +155,9 @@ test.describe('Assert Goods Receipt Note is created and opened', () => {
         .row(7)
         .downloadButton.click();
       const popup = await popupPromise;
-      await expect(popup.getByTestId('document-title')).toHaveText('Goods Receipt Note');
+      await expect(popup.getByTestId('document-title')).toHaveText(
+        'Goods Receipt Note'
+      );
       expect(await pageContainsValues(popup, expectedValues)).toBeTruthy();
       await popup.close();
     });

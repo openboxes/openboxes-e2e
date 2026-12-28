@@ -1,7 +1,11 @@
 import AppConfig from '@/config/AppConfig';
 import { expect, test } from '@/fixtures/fixtures';
 import { StockMovementResponse } from '@/types';
-import { deleteShipment, receiveInbound } from '@/utils/shipmentUtils';
+import {
+  deleteShipment,
+  getReceivingBinName,
+  receiveInbound,
+} from '@/utils/shipmentUtils';
 
 test.describe('Change location on All Products tab', () => {
   const productCode = '8';
@@ -10,7 +14,11 @@ test.describe('Change location on All Products tab', () => {
   let STOCK_MOVEMENT: StockMovementResponse;
 
   test.beforeEach(
-    async ({ supplierLocationService, stockMovementService, receivingService }) => {
+    async ({
+      supplierLocationService,
+      stockMovementService,
+      receivingService,
+    }) => {
       const supplierLocation = await supplierLocationService.getLocation();
       const productId = AppConfig.instance.products[productCode].readId();
 
@@ -43,8 +51,7 @@ test.describe('Change location on All Products tab', () => {
     // comfortably over the default 60s test timeout
     test.setTimeout(120_000);
 
-    const binLocationName =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const binLocationName = getReceivingBinName(STOCK_MOVEMENT);
 
     const applyBinLocationFilter = async () => {
       await manageCycleCountPage.selectBinLocationFilter(binLocationName);
@@ -79,12 +86,16 @@ test.describe('Change location on All Products tab', () => {
       await manageCycleCountPage.isLoaded();
       await manageCycleCountPage.openAllProductsTab();
 
-      await expect(manageCycleCountPage.binLocationSelectHasValue).toHaveCount(0);
+      await expect(manageCycleCountPage.binLocationSelectHasValue).toHaveCount(
+        0
+      );
     });
 
     await test.step('Assert the product is not selected and not present on All Products tab in depot', async () => {
       await expect(
-        manageCycleCountPage.allProductsTable.rows.filter({ hasText: productName })
+        manageCycleCountPage.allProductsTable.rows.filter({
+          hasText: productName,
+        })
       ).toHaveCount(0);
       await expect(manageCycleCountPage.markAsToCountButton).toBeDisabled();
     });
@@ -110,7 +121,9 @@ test.describe('Change location on All Products tab', () => {
         await expect(manageCycleCountPage.allProductsTable.rows).toHaveCount(1);
       }).toPass({ timeout: 30_000, intervals: [2000, 3000, 5000] });
 
-      await expect(manageCycleCountPage.binLocationSelectHasValue).toBeVisible();
+      await expect(
+        manageCycleCountPage.binLocationSelectHasValue
+      ).toBeVisible();
     });
 
     await test.step('Reload the page and assert the Bin Location filter value is not reset', async () => {
@@ -121,7 +134,9 @@ test.describe('Change location on All Products tab', () => {
         await expect(manageCycleCountPage.allProductsTable.rows).toHaveCount(1);
       }).toPass({ timeout: 30_000, intervals: [2000, 3000, 5000] });
 
-      await expect(manageCycleCountPage.binLocationSelectHasValue).toBeVisible();
+      await expect(
+        manageCycleCountPage.binLocationSelectHasValue
+      ).toBeVisible();
       const row = manageCycleCountPage.allProductsTable.row(0);
       await expect(row.product).toContainText(productName);
     });

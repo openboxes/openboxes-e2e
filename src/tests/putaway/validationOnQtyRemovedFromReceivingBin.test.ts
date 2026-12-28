@@ -1,5 +1,4 @@
 import PutawayService from '@/api/PutawayService';
-import AppConfig from '@/config/AppConfig';
 import { DASHBOARD_URL } from '@/constants/applicationUrls';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
@@ -11,6 +10,7 @@ import { cleanupPendingPutaways } from '@/utils/putawayUtils';
 import RefreshCachesUtils from '@/utils/RefreshCaches';
 import {
   deleteShipment,
+  getReceivingBinName,
   getShipmentId,
   getShipmentItemId,
 } from '@/utils/shipmentUtils';
@@ -93,8 +93,7 @@ test.describe('Assert validation on qty removed from receiving bin', () => {
         await stockMovementService.getStockMovement(STOCK_MOVEMENT.id);
       const shipmentId = getShipmentId(stockMovement);
       const { data: receipt } = await receivingService.getReceipt(shipmentId);
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
 
       await receivingService.createReceivingBin(shipmentId, receipt);
 
@@ -135,32 +134,26 @@ test.describe('Assert validation on qty removed from receiving bin', () => {
         await transactionService.deleteRecentTransactions(6);
       }
 
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
 
       // If the test failed before a putaway order was ever created,
       // deleteShipment's own candidate-poll can time out waiting for stock
       // that will never move on its own - nothing clears a receiving bin
-      // that was never put away, so polling longer wouldn't help. Still
-      // attempt the bin cleanup below so a merely transient miss recovers,
-      // but swallow a second failure from it (deactivateReceivingBin itself
-      // rejects while the bin still holds stock) and surface the original
-      // error so a genuine leftover is reported, not silently dropped.
-      try {
-        await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-      } catch (error) {
-        await BinLocationUtils.deactivateReceivingBin({
-          locationService,
-          mainLocationService,
-          receivingBin,
-        }).catch(() => undefined);
-        throw error;
-      }
-
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+      // that was never putaway, so polling longer wouldn't help. cleanup
+      // still runs the bin deactivation below so a merely transient miss
+      // recovers, swallowing a second failure from it (deactivateReceivingBin
+      // itself rejects while the bin still holds stock) and surfacing the
+      // original error so a genuine leftover is reported, not silently
+      // dropped.
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: () =>
+          BinLocationUtils.deactivateReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          }),
       });
     }
   );
@@ -179,8 +172,7 @@ test.describe('Assert validation on qty removed from receiving bin', () => {
     browser,
     navbar,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const internalLocation = await internalLocationService.getLocation();
 
     await test.step('Edit transaction date of transfer in', async () => {

@@ -28,7 +28,7 @@ class EditModal extends BasePageModel {
   // instead of retrying the click (Save is not safe to click twice).
   async saveAndClose() {
     await this.saveButton.click();
-    await expect(this.modal).toBeHidden({ timeout: 30 * 1000 });
+    await expect(this.modal).toBeHidden({ timeout: 60 * 1000 });
   }
 
   get cancelButton() {

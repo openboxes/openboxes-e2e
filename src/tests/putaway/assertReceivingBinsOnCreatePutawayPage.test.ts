@@ -1,4 +1,3 @@
-import AppConfig from '@/config/AppConfig';
 import { DateFormat } from '@/constants/DateFormats';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
@@ -10,6 +9,7 @@ import { cleanupPendingPutaways } from '@/utils/putawayUtils';
 import RefreshCachesUtils from '@/utils/RefreshCaches';
 import {
   deleteShipment,
+  getReceivingBinName,
   getShipmentId,
   getShipmentItemId,
 } from '@/utils/shipmentUtils';
@@ -66,9 +66,7 @@ test.describe('Assert receiving bin on create putaway page', () => {
           );
         const shipmentId = getShipmentId(stockMovement);
         const { data: receipt } = await receivingService.getReceipt(shipmentId);
-        const receivingBin =
-          AppConfig.instance.receivingBinPrefix +
-          PRIMARY_STOCK_MOVEMENT.identifier;
+        const receivingBin = getReceivingBinName(PRIMARY_STOCK_MOVEMENT);
 
         await receivingService.createReceivingBin(shipmentId, receipt);
 
@@ -109,9 +107,7 @@ test.describe('Assert receiving bin on create putaway page', () => {
           );
         const shipmentId = getShipmentId(stockMovement);
         const { data: receipt } = await receivingService.getReceipt(shipmentId);
-        const receivingBin2 =
-          AppConfig.instance.receivingBinPrefix +
-          SECONDARY_STOCK_MOVEMENT.identifier;
+        const receivingBin2 = getReceivingBinName(SECONDARY_STOCK_MOVEMENT);
 
         await receivingService.createReceivingBin(shipmentId, receipt);
 
@@ -148,31 +144,35 @@ test.describe('Assert receiving bin on create putaway page', () => {
         await transactionService.deleteRecentTransactions(5);
       }
 
-      await deleteShipment({
-        stockMovementService,
-        STOCK_MOVEMENT: PRIMARY_STOCK_MOVEMENT,
-      });
-
-      await deleteShipment({
-        stockMovementService,
-        STOCK_MOVEMENT: SECONDARY_STOCK_MOVEMENT,
-      });
-
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin:
-          AppConfig.instance.receivingBinPrefix +
-          PRIMARY_STOCK_MOVEMENT.identifier,
-      });
-
-      await BinLocationUtils.deactivateReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin:
-          AppConfig.instance.receivingBinPrefix +
-          SECONDARY_STOCK_MOVEMENT.identifier,
-      });
+      // the secondary delete/cleanup must run whether or not the primary one
+      // throws, so it goes in `finally` instead of being gated on a tracked
+      // error - a primary error still propagates on its own once `finally`
+      // completes
+      try {
+        await deleteShipment({
+          stockMovementService,
+          STOCK_MOVEMENT: PRIMARY_STOCK_MOVEMENT,
+          cleanup: async () => {
+            await BinLocationUtils.deactivateReceivingBin({
+              locationService,
+              mainLocationService,
+              receivingBin: getReceivingBinName(PRIMARY_STOCK_MOVEMENT),
+            });
+          },
+        });
+      } finally {
+        await deleteShipment({
+          stockMovementService,
+          STOCK_MOVEMENT: SECONDARY_STOCK_MOVEMENT,
+          cleanup: async () => {
+            await BinLocationUtils.deactivateReceivingBin({
+              locationService,
+              mainLocationService,
+              receivingBin: getReceivingBinName(SECONDARY_STOCK_MOVEMENT),
+            });
+          },
+        });
+      }
     }
   );
 
@@ -186,11 +186,8 @@ test.describe('Assert receiving bin on create putaway page', () => {
     internalLocationService,
     putawayDetailsPage,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + PRIMARY_STOCK_MOVEMENT.identifier;
-    const receivingBin2 =
-      AppConfig.instance.receivingBinPrefix +
-      SECONDARY_STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(PRIMARY_STOCK_MOVEMENT);
+    const receivingBin2 = getReceivingBinName(SECONDARY_STOCK_MOVEMENT);
     const product = await productService.getProduct(Product.FIVE);
     const expDate = getDateByOffset(new Date(), 3);
     const currentLocation = await mainLocationService.getLocation();

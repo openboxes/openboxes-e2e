@@ -1,5 +1,4 @@
 import Navbar from '@/components/Navbar';
-import AppConfig from '@/config/AppConfig';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
 import { Product } from '@/generated/ProductCodes.generated';
@@ -13,6 +12,7 @@ import { cleanupPendingPutaways } from '@/utils/putawayUtils';
 import RefreshCachesUtils from '@/utils/RefreshCaches';
 import {
   deleteShipment,
+  getReceivingBinName,
   getShipmentId,
   getShipmentItemId,
 } from '@/utils/shipmentUtils';
@@ -49,8 +49,7 @@ test.describe('Delete pending putaways', () => {
         await stockMovementService.getStockMovement(STOCK_MOVEMENT.id);
       const shipmentId = getShipmentId(stockMovement);
       const { data: receipt } = await receivingService.getReceipt(shipmentId);
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
 
       await receivingService.createReceivingBin(shipmentId, receipt);
 
@@ -81,14 +80,17 @@ test.describe('Delete pending putaways', () => {
         testInfo,
       });
 
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
-
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await BinLocationUtils.deleteReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
+          await BinLocationUtils.deleteReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );
@@ -101,8 +103,7 @@ test.describe('Delete pending putaways', () => {
     putawayListPage,
     page,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const product = await productService.getProduct(Product.FIVE);
 
     await test.step('Go to create putaway page', async () => {
@@ -164,8 +165,7 @@ test.describe('Delete pending putaways', () => {
     putawayListPage,
     page,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const product = await productService.getProduct(Product.FIVE);
 
     await test.step('Go to create putaway page', async () => {
@@ -229,8 +229,7 @@ test.describe('Delete pending putaways', () => {
     managerUserContext,
     productService,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const product = await productService.getProduct(Product.FIVE);
 
     const managerUserPage = await managerUserContext.newPage();
@@ -296,8 +295,7 @@ test.describe('Delete pending putaways', () => {
     managerUserContext,
     productService,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const product = await productService.getProduct(Product.FIVE);
 
     const managerUserPage = await managerUserContext.newPage();
@@ -371,8 +369,7 @@ test.describe('Delete pending putaways', () => {
     altUserContext,
     productService,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const product = await productService.getProduct(Product.FIVE);
 
     const adminUserPage = await altUserContext.newPage();
@@ -438,8 +435,7 @@ test.describe('Delete pending putaways', () => {
     altUserContext,
     productService,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const product = await productService.getProduct(Product.FIVE);
 
     const adminUserPage = await altUserContext.newPage();
@@ -513,8 +509,7 @@ test.describe('Delete pending putaways', () => {
     assistantUserContext,
     productService,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const product = await productService.getProduct(Product.FIVE);
 
     const assistantUserPage = await assistantUserContext.newPage();
@@ -580,8 +575,7 @@ test.describe('Delete pending putaways', () => {
     assistantUserContext,
     productService,
   }) => {
-    const receivingBin =
-      AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
+    const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     const product = await productService.getProduct(Product.FIVE);
 
     const assistantUserPage = await assistantUserContext.newPage();

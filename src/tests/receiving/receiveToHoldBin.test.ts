@@ -1,10 +1,9 @@
-import AppConfig from '@/config/AppConfig';
 import { ShipmentType } from '@/constants/ShipmentType';
 import { expect, test } from '@/fixtures/fixtures';
 import { Product } from '@/generated/ProductCodes.generated';
 import { StockMovementResponse } from '@/types';
 import BinLocationUtils from '@/utils/BinLocationUtils';
-import { deleteShipment } from '@/utils/shipmentUtils';
+import { deleteShipment, getReceivingBinName } from '@/utils/shipmentUtils';
 import UniqueIdentifier from '@/utils/UniqueIdentifier';
 
 test.describe('Receive item into hold bin', () => {
@@ -61,24 +60,27 @@ test.describe('Receive item into hold bin', () => {
       mainLocationService,
       createLocationPage,
     }) => {
-      const receivingBin =
-        AppConfig.instance.receivingBinPrefix + STOCK_MOVEMENT.identifier;
-      await deleteShipment({ stockMovementService, STOCK_MOVEMENT });
+      const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
+      await deleteShipment({
+        stockMovementService,
+        STOCK_MOVEMENT,
+        cleanup: async () => {
+          await test.step('Deactivate created bin location', async () => {
+            await BinLocationUtils.deactivateCreatedBin({
+              mainLocationService,
+              locationListPage,
+              createLocationPage,
+              page,
+              binLocationName: holdBinLocationName,
+            });
+          });
 
-      await test.step('Deactivate created bin location', async () => {
-        await BinLocationUtils.deactivateCreatedBin({
-          mainLocationService,
-          locationListPage,
-          createLocationPage,
-          page,
-          binLocationName: holdBinLocationName,
-        });
-      });
-
-      await BinLocationUtils.deleteReceivingBin({
-        locationService,
-        mainLocationService,
-        receivingBin,
+          await BinLocationUtils.deleteReceivingBin({
+            locationService,
+            mainLocationService,
+            receivingBin,
+          });
+        },
       });
     }
   );
