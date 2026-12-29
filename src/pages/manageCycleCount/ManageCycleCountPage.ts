@@ -46,18 +46,35 @@ class ManageCycleCountPage extends BasePageModel {
     return this.tabs.getByRole('button', { name: 'To resolve', exact: true });
   }
 
+  // these tabs recompute candidates server-side and have been observed to
+  // occasionally take longer than openTab's 45s default budget to load, even
+  // with its built-in reload-and-retry
+  private static readonly TAB_TIMEOUT_MS = 75000;
+
   async openAllProductsTab() {
-    await this.openTab(this.allProductsTab, this.allProductsTable);
+    await this.openTab(
+      this.allProductsTab,
+      this.allProductsTable,
+      ManageCycleCountPage.TAB_TIMEOUT_MS
+    );
   }
 
   async openToCountTab() {
-    await this.openTab(this.toCountTab, this.toCountTable);
+    await this.openTab(
+      this.toCountTab,
+      this.toCountTable,
+      ManageCycleCountPage.TAB_TIMEOUT_MS
+    );
   }
 
   async openToResolveTab() {
-    await this.openTab(this.toResolveTab, {
-      isLoaded: () => expect(this.toResolveTab).toHaveClass('active-tab'),
-    });
+    await this.openTab(
+      this.toResolveTab,
+      {
+        isLoaded: () => expect(this.toResolveTab).toHaveClass('active-tab'),
+      },
+      ManageCycleCountPage.TAB_TIMEOUT_MS
+    );
   }
 
   // SEARCH

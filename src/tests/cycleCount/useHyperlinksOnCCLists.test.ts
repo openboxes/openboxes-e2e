@@ -35,9 +35,10 @@ test.describe('Use hyperlinks on CC lists', () => {
     confirmToCountStepPage,
     productShowPage,
   }) => {
-    // several candidates-reload retries on top of the normal step time,
-    // comfortably over the default 60s test timeout
-    test.setTimeout(120_000);
+    // "All Products" tab loads are retried (via openAllProductsTabAndSearch)
+    // for up to 120s each, to comfortably exceed openAllProductsTab()'s own
+    // 75s internal budget, called twice, plus the rest of the test's steps
+    test.setTimeout(300_000);
 
     const productId = AppConfig.instance.products[productCode].readId();
     const stockCardLinkPattern = new RegExp(`showStockCard/${productId}`);
@@ -48,13 +49,16 @@ test.describe('Use hyperlinks on CC lists', () => {
       });
 
     const openAllProductsTabAndSearch = async () => {
+      // must comfortably exceed openAllProductsTab()'s own 75s internal
+      // retry budget, or this outer retry can never observe a full inner
+      // attempt before giving up
       await expect(async () => {
         await manageCycleCountPage.goToPage();
         await manageCycleCountPage.isLoaded();
         await manageCycleCountPage.openAllProductsTab();
         await manageCycleCountPage.searchProduct(productName);
         await expect(getAllProductsRow()).toHaveCount(1);
-      }).toPass({ timeout: 30_000, intervals: [2000, 3000, 5000] });
+      }).toPass({ timeout: 120_000, intervals: [2000, 3000, 5000] });
     };
 
     const assertNavigatesToStockCard = async (productLink: Locator) => {

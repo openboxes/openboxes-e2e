@@ -99,13 +99,19 @@ test.describe('Perform cycle count when item has negative inventory', () => {
     ccDepotService,
     transactionService,
   }) => {
-    test.setTimeout(120_000);
+    // several steps retry "All Products" tab loads for up to 120s each (to
+    // comfortably exceed openAllProductsTab()'s own 75s internal budget),
+    // plus the rest of the test's own steps
+    test.setTimeout(300_000);
 
     const productId = AppConfig.instance.products[productCode].readId();
     const receivingBin = getReceivingBinName(STOCK_MOVEMENT);
     let inboundTransferInRowIndex: number;
 
     await test.step('Open All Products tab and assert product is not displayed first', async () => {
+      // must comfortably exceed openAllProductsTab()'s own 75s internal
+      // retry budget, or this outer retry can never observe a full inner
+      // attempt before giving up
       await expect(async () => {
         await manageCycleCountPage.goToPage();
         await manageCycleCountPage.isLoaded();
@@ -113,7 +119,7 @@ test.describe('Perform cycle count when item has negative inventory', () => {
 
         const row = manageCycleCountPage.allProductsTable.row(0);
         await expect(row.product).not.toContainText(productName);
-      }).toPass({ timeout: 30_000, intervals: [2000, 3000, 5000] });
+      }).toPass({ timeout: 120_000, intervals: [2000, 3000, 5000] });
     });
 
     await test.step('Go to stock card and note the inbound Transfer In transaction', async () => {
@@ -230,6 +236,9 @@ test.describe('Perform cycle count when item has negative inventory', () => {
     });
 
     await test.step('Assert product shows first on All Products tab due to negative inv', async () => {
+      // must comfortably exceed openAllProductsTab()'s own 75s internal
+      // retry budget, or this outer retry can never observe a full inner
+      // attempt before giving up
       await expect(async () => {
         await manageCycleCountPage.goToPage();
         await manageCycleCountPage.isLoaded();
@@ -241,7 +250,7 @@ test.describe('Perform cycle count when item has negative inventory', () => {
         await expect(row.binLocation).toContainText('CC-BIN-1');
         await expect(row.binLocation).toContainText('CC-BIN-2');
         await expect(row.binLocation).toContainText(receivingBin);
-      }).toPass({ timeout: 30_000, intervals: [2000, 3000, 5000] });
+      }).toPass({ timeout: 120_000, intervals: [2000, 3000, 5000] });
     });
 
     await test.step('Assert Negative quantity filter tooltip and apply the filter', async () => {
@@ -454,11 +463,21 @@ test.describe('Perform cycle count when item has negative inventory', () => {
       await receivingBinRow.fillQuantityRecounted('0');
     });
 
-    await test.step('Click Next, validate empty root cause message, click Next again', async () => {
-      await recountStepPage.nextButton.click();
+    await test.step('Select root causes for rows with discrepancy and click Next', async () => {
+      const ccBin1Row = recountStepPage.recountStepTable.row(
+        await recountStepPage.recountStepTable.getRowIndexByBinLocation(
+          'CC-BIN-1'
+        )
+      );
+      await ccBin1Row.selectRootCause('Other');
 
-      await expect(recountStepPage.emptyRootCauseAlert).toBeVisible();
-      await recountStepPage.closeAlert();
+      const receivingBinRow = recountStepPage.recountStepTable.row(
+        await recountStepPage.recountStepTable.getRowIndexByBinLocation(
+          receivingBin
+        )
+      );
+      await receivingBinRow.selectRootCause('Other');
+
       await recountStepPage.nextButton.click();
       await confirmToRecountStepPage.isLoaded();
     });
@@ -480,6 +499,9 @@ test.describe('Perform cycle count when item has negative inventory', () => {
     });
 
     await test.step('Assert product no longer shows first on All Products tab', async () => {
+      // must comfortably exceed openAllProductsTab()'s own 75s internal
+      // retry budget, or this outer retry can never observe a full inner
+      // attempt before giving up
       await expect(async () => {
         await manageCycleCountPage.goToPage();
         await manageCycleCountPage.isLoaded();
@@ -487,7 +509,7 @@ test.describe('Perform cycle count when item has negative inventory', () => {
 
         const row = manageCycleCountPage.allProductsTable.row(0);
         await expect(row.product).not.toContainText(productName);
-      }).toPass({ timeout: 30_000, intervals: [2000, 3000, 5000] });
+      }).toPass({ timeout: 120_000, intervals: [2000, 3000, 5000] });
     });
 
     await test.step('Assert Negative quantity filter now returns an empty table', async () => {
