@@ -47,9 +47,10 @@ test.describe('Change location on All Products tab', () => {
     depotLocationService,
     ccDepotService,
   }) => {
-    // several filter-apply/reload retries on top of the normal step time,
-    // comfortably over the default 60s test timeout
-    test.setTimeout(120_000);
+    // several steps retry "All Products" tab loads for up to 120s each (to
+    // comfortably exceed openAllProductsTab()'s own 75s internal budget),
+    // plus the rest of the test's own steps
+    test.setTimeout(300_000);
 
     const binLocationName = getReceivingBinName(STOCK_MOVEMENT);
 
@@ -60,13 +61,16 @@ test.describe('Change location on All Products tab', () => {
     };
 
     await test.step('Filter All Products tab by the new Bin Location and select the product', async () => {
+      // must comfortably exceed openAllProductsTab()'s own 75s internal
+      // retry budget, or this outer retry can never observe a full inner
+      // attempt before giving up
       await expect(async () => {
         await manageCycleCountPage.goToPage();
         await manageCycleCountPage.isLoaded();
         await manageCycleCountPage.openAllProductsTab();
         await applyBinLocationFilter();
         await expect(manageCycleCountPage.allProductsTable.rows).toHaveCount(1);
-      }).toPass({ timeout: 30_000, intervals: [2000, 3000, 5000] });
+      }).toPass({ timeout: 120_000, intervals: [2000, 3000, 5000] });
 
       const row = manageCycleCountPage.allProductsTable.row(0);
       await expect(row.product).toContainText(productName);
@@ -113,13 +117,16 @@ test.describe('Change location on All Products tab', () => {
     await test.step('Switch back to the CC location and reapply the Bin Location filter', async () => {
       await ccDepotService.switchLocation();
 
+      // must comfortably exceed openAllProductsTab()'s own 75s internal
+      // retry budget, or this outer retry can never observe a full inner
+      // attempt before giving up
       await expect(async () => {
         await manageCycleCountPage.goToPage();
         await manageCycleCountPage.isLoaded();
         await manageCycleCountPage.openAllProductsTab();
         await applyBinLocationFilter();
         await expect(manageCycleCountPage.allProductsTable.rows).toHaveCount(1);
-      }).toPass({ timeout: 30_000, intervals: [2000, 3000, 5000] });
+      }).toPass({ timeout: 120_000, intervals: [2000, 3000, 5000] });
 
       await expect(
         manageCycleCountPage.binLocationSelectHasValue

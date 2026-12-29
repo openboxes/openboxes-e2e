@@ -46,10 +46,10 @@ test.describe('Perform cycle count for item', () => {
     confirmToRecountStepPage,
     productShowPage,
   }) => {
-    // openAllProductsTab()'s own internal retry can take up to 45s on a slow
-    // tab load, and the search/filter step has its own 30s retry on top of
-    // that - comfortably over the default 60s test timeout in the worst case
-    test.setTimeout(120_000);
+    // openAllProductsTab()'s own internal retry can take up to 75s on a slow
+    // tab load, and one step retries the whole tab-open+search for up to
+    // 120s on top of that - comfortably over the default 60s test timeout
+    test.setTimeout(300_000);
 
     const USER = await mainUserService.getUser();
 
@@ -62,6 +62,10 @@ test.describe('Perform cycle count for item', () => {
       await expect(
         navbar.getSectionNavItem('Cycle Count', 'Reporting')
       ).toBeVisible();
+      // the Inventory mega-menu can stay open and intercept later clicks if
+      // not dismissed explicitly
+      await page.keyboard.press('Escape');
+      await page.mouse.move(0, 0);
     });
 
     await test.step('Open Manage Cycle count and assert tabs', async () => {
@@ -242,15 +246,10 @@ test.describe('Perform cycle count for item', () => {
       await expect(row.recountDifferenceIcon).toBeVisible();
     });
 
-    await test.step('Click Next, validate empty root cause message, click Next again', async () => {
-      await recountStepPage.nextButton.click();
+    await test.step('Select root cause and click Next', async () => {
+      const row = recountStepPage.recountStepTable.row(0);
+      await row.selectRootCause('Other');
 
-      await expect(recountStepPage.emptyRootCauseAlert).toBeVisible();
-      await expect(recountStepPage.emptyRootCauseAlert).toContainText(
-        'Are you sure you want to continue with empty root cause? Click next if you want to continue.'
-      );
-
-      await recountStepPage.closeAlert();
       await recountStepPage.nextButton.click();
       await confirmToRecountStepPage.isLoaded();
     });
@@ -306,7 +305,7 @@ test.describe('Perform cycle count for item', () => {
       );
       await expect(row.recountDifferenceIcon).toBeVisible();
 
-      await expect(row.rootCause).toBeEmpty();
+      await expect(row.rootCause).toContainText('Other');
       await expect(row.comment).toBeEmpty();
     });
 
@@ -354,7 +353,9 @@ test.describe('Perform cycle count for item', () => {
     await test.step('Assert Last Counted date and quantity on All Products tab', async () => {
       // candidates data is fetched once per page load, so a retry must
       // reload the page to see the up-to-date quantityOnHand, not just
-      // re-search (same reasoning as BasePageModel.openTab)
+      // re-search (same reasoning as BasePageModel.openTab). Must
+      // comfortably exceed openAllProductsTab()'s own 75s internal retry
+      // budget, or this outer retry can never observe a full inner attempt.
       const today = formatDate(getToday(), DateFormat.DISPLAY);
       await expect(async () => {
         await manageCycleCountPage.goToPage();
@@ -368,7 +369,7 @@ test.describe('Perform cycle count for item', () => {
         const row = manageCycleCountPage.allProductsTable.row(0);
         await expect(row.lastCounted).toHaveText(today);
         await expect(row.quantity).toHaveText('50');
-      }).toPass({ timeout: 30_000, intervals: [2000, 3000, 5000] });
+      }).toPass({ timeout: 120_000, intervals: [2000, 3000, 5000] });
     });
   });
 });

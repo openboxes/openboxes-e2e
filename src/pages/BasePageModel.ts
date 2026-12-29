@@ -11,7 +11,8 @@ abstract class BasePageModel {
   // re-clicking the tab never refetches it — only a reload does
   protected async openTab(
     tab: Locator,
-    tabContent: { isLoaded: () => Promise<void> }
+    tabContent: { isLoaded: () => Promise<void> },
+    timeoutMs = 45000
   ) {
     let reloadOnRetry = false;
     await expect(async () => {
@@ -21,7 +22,7 @@ abstract class BasePageModel {
       reloadOnRetry = true;
       await tab.click();
       await tabContent.isLoaded();
-    }).toPass({ timeout: 45000, intervals: [500, 1000, 2000] });
+    }).toPass({ timeout: timeoutMs, intervals: [500, 1000, 2000] });
   }
 }
 

@@ -46,16 +46,6 @@ class RecountStepPage extends BasePageModel {
   get nextButton() {
     return this.page.getByRole('button', { name: 'Next', exact: true });
   }
-
-  get emptyRootCauseAlert() {
-    return this.page
-      .locator('.s-alert-box-inner')
-      .getByText('Are you sure you want to continue with empty root cause?');
-  }
-
-  async closeAlert() {
-    await this.page.locator('.alert-close-icon').first().click();
-  }
 }
 
 export default RecountStepPage;

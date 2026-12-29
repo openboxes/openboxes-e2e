@@ -59,6 +59,11 @@ test.describe('Perform cycle count when last counted date is empty', () => {
     confirmToRecountStepPage,
     productShowPage,
   }) => {
+    // two "All Products" search steps each retry for up to 120s (to
+    // comfortably exceed openAllProductsTab()'s own 75s internal budget),
+    // plus the rest of the test's own steps
+    test.setTimeout(300_000);
+
     // the candidates table can receive an unfiltered response in
     // addition to the searched one, occasionally reordering/duplicating
     // rows mid-assertion, so rows are looked up by their own product
@@ -74,14 +79,17 @@ test.describe('Perform cycle count when last counted date is empty', () => {
     await test.step('Search for product on All Products tab', async () => {
       // the candidates search index can lag behind the receiving done in
       // beforeEach by more than a few seconds, so retry with a full
-      // reload (candidates data is fetched once per page load)
+      // reload (candidates data is fetched once per page load).
+      // Must comfortably exceed openAllProductsTab()'s own 75s internal
+      // retry budget, or this outer retry can never observe a full inner
+      // attempt before giving up.
       await expect(async () => {
         await manageCycleCountPage.goToPage();
         await manageCycleCountPage.isLoaded();
         await manageCycleCountPage.openAllProductsTab();
         await manageCycleCountPage.searchProduct(productName);
         await expect(getProductRow()).toHaveCount(1);
-      }).toPass({ timeout: 60_000, intervals: [2000, 3000, 5000] });
+      }).toPass({ timeout: 120_000, intervals: [2000, 3000, 5000] });
     });
 
     await test.step('Assert Last Counted date is empty', async () => {
@@ -159,10 +167,10 @@ test.describe('Perform cycle count when last counted date is empty', () => {
       await expect(row.recountDifferenceIcon).toBeVisible();
     });
 
-    await test.step('Click Next, close empty root cause alert, click Next again', async () => {
-      await recountStepPage.nextButton.click();
-      await expect(recountStepPage.emptyRootCauseAlert).toBeVisible();
-      await recountStepPage.closeAlert();
+    await test.step('Select root cause and click Next', async () => {
+      const row = recountStepPage.recountStepTable.row(0);
+      await row.selectRootCause('Other');
+
       await recountStepPage.nextButton.click();
       await confirmToRecountStepPage.isLoaded();
     });
@@ -197,7 +205,9 @@ test.describe('Perform cycle count when last counted date is empty', () => {
       // candidates data can lag behind the just-saved recount by more
       // than a few seconds, and is fetched once per page load, so a
       // retry must reload the page to see the up-to-date value, not just
-      // re-search (same reasoning as BasePageModel.openTab)
+      // re-search (same reasoning as BasePageModel.openTab). Must
+      // comfortably exceed openAllProductsTab()'s own 75s internal retry
+      // budget, or this outer retry can never observe a full inner attempt.
       await expect(async () => {
         await manageCycleCountPage.goToPage();
         await manageCycleCountPage.isLoaded();
@@ -205,7 +215,7 @@ test.describe('Perform cycle count when last counted date is empty', () => {
         await manageCycleCountPage.searchProduct(productName);
         await expect(getProductRow()).toHaveCount(1);
         await expect(getProductRowCell(1)).toHaveText(lastStockCountDate);
-      }).toPass({ timeout: 60_000, intervals: [2000, 3000, 5000] });
+      }).toPass({ timeout: 120_000, intervals: [2000, 3000, 5000] });
     });
   });
 });

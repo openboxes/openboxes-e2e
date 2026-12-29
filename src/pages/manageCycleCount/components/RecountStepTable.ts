@@ -91,6 +91,34 @@ class Row extends BasePageModel {
     return this.cells.nth(7);
   }
 
+  get dropdownMenu() {
+    return this.page.getByTestId('custom-select-dropdown-menu');
+  }
+
+  getRootCauseOption(rootCause: string) {
+    return this.dropdownMenu.getByText(rootCause, { exact: true });
+  }
+
+  // The table re-renders (validation/recount-difference recalculation) around
+  // the same time this dropdown is used, which can close it mid-click or
+  // detach the option - retry the whole open+select sequence until it sticks.
+  async selectRootCause(rootCause: string) {
+    await expect(async () => {
+      await this.rootCauseSelect.click();
+      await this.getRootCauseOption(rootCause).click({ timeout: 5000 });
+      await expect(this.rootCauseSelect).toContainText(rootCause, {
+        timeout: 2000,
+      });
+    }).toPass({ timeout: 20000 });
+
+    // this dropdown is rendered via a portal into #root, detached from this
+    // row's own DOM, so nothing ties a given dropdown-menu element to the
+    // row that opened it - if the next row opens its own dropdown before
+    // this one has fully unmounted, both can briefly coexist and the wrong
+    // one can get clicked. Wait for it to be gone before returning.
+    await expect(this.dropdownMenu).toBeHidden({ timeout: 5000 });
+  }
+
   get commentInput() {
     return this.cells.nth(8).locator('input');
   }
